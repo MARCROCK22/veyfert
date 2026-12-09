@@ -148,6 +148,49 @@ fn test_components_route_by_exact_id_then_longest_prefix() {
 	assert rec.requests.len == 3
 }
 
+fn test_an_edit_lists_the_attachments_it_keeps() ! {
+	card := discord.File{
+		name:        'card.png'
+		data:        [u8(1)]
+		description: 'Page 2'
+	}
+	// Without `attachments` and descriptions the field is left out: Discord keeps the old
+	// attachments and adds the files.
+	assert json2.encode(message_payload(files: [discord.File{ name: 'a.txt' }])!) == '{}'
+	// `[]` keeps none of the old ones, so the files replace them.
+	assert json2.encode(message_payload(files: [card], attachments: [])!) == '{"attachments":[{"id":"0","filename":"card.png","description":"Page 2"}]}'
+	// Kept attachments come first, by ID; the new files follow by index.
+	assert json2.encode(message_payload(
+		files:       [discord.File{ name: 'b.txt' }, card]
+		attachments: [discord.AttachmentRef{
+			id: discord.Snowflake{
+				value: 77
+			}
+		}, discord.AttachmentRef{
+			id:          discord.Snowflake{
+				value: 78
+			}
+			description: 'Old'
+		}]
+	)!) == '{"attachments":[{"id":"77"},{"id":"78","description":"Old"},{"id":"0","filename":"b.txt"},{"id":"1","filename":"card.png","description":"Page 2"}]}'
+	// Removing every attachment needs no files.
+	assert json2.encode(message_payload(attachments: [])!) == '{"attachments":[]}'
+
+	mut c, rec := recording_client()
+	mut ctx := &InteractionContext{
+		interaction: json2.decode[discord.Interaction](interaction(3, '{"custom_id":"page","component_type":2}'))!
+		client:      c
+	}
+	ctx.update(files: [card], attachments: [])!
+	assert rec.requests.last().body.contains('{"type":7,"data":{"attachments":[{"id":"0","filename":"card.png","description":"Page 2"}]}}')
+	assert rec.requests.last().body.contains('name="files[0]"; filename="card.png"')
+	ctx.edit_response(files: [card], attachments: [])!
+	assert rec.requests.last().url.ends_with('/webhooks/20/tok/messages/@original')
+	assert rec.requests.last().body.contains('{"attachments":[{"id":"0","filename":"card.png","description":"Page 2"}]}')
+	c.messages.edit(discord.Snowflake{ value: 40 }, discord.Snowflake{ value: 55 }, attachments: [])!
+	assert rec.requests.last().body == '{"attachments":[]}'
+}
+
 enum Mood {
 	happy  @[Label: 'Happy']
 	tired

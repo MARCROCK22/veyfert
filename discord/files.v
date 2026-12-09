@@ -11,6 +11,16 @@ pub:
 	name         string
 	data         []u8
 	content_type string = 'application/octet-stream'
+	description  string // alt text, up to 1024 characters; '' sends none
+}
+
+// AttachmentRef is an attachment a message already has, kept by an edit that sets
+// `MessageOptions.attachments`. `filename` and `description` change them; none leaves them.
+pub struct AttachmentRef {
+pub:
+	id          Snowflake
+	filename    ?string
+	description ?string
 }
 
 // file_from_base64 makes a file from base64 data, plain or as a data URI
