@@ -56,3 +56,5 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   `@[BotPerms]` run in tests. `testing.From`, the last argument of every payload builder, sets
   who sends a payload, their roles and the permissions involved, and `autocomplete_interaction`
   and `message_menu` build the two payloads that were missing.
+- `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
+  run it, and `c.shard_total()` is the bot's shard count (#2).
