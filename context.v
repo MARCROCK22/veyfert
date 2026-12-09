@@ -42,8 +42,8 @@ pub:
 	components ?[]discord.Component // components v2 set message_flag_components_v2 for you
 	files      []discord.File
 	// attachments are the message's current attachments an edit keeps; the new `files` are
-	// added after them. `[]` keeps none, so the files replace them. none keeps them all,
-	// unless a file has a description: then only the files are listed.
+	// added after them. `[]` keeps none, so the files replace them. none sends no list and
+	// leaves it to Discord, unless a file has a description: then only the files are listed.
 	attachments      ?[]discord.AttachmentRef
 	poll             ?discord.Poll
 	allowed_mentions ?discord.AllowedMentions
@@ -74,8 +74,8 @@ struct AttachmentPayload {
 }
 
 // attachments_payload lists the attachments a message ends with: the kept ones, then one per
-// new file. It is none when `attachments` is none and no file has a description, so Discord
-// keeps the message's attachments and adds the files, as it does without the field.
+// new file. It is none when `attachments` is none and no file has a description, so the
+// payload is what it was before the field existed.
 fn attachments_payload(opts MessageOptions) ?[]AttachmentPayload {
 	if opts.attachments == none && opts.files.all(it.description == '') {
 		return none

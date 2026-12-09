@@ -47,8 +47,8 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 ### Changes
 
 - `MessageOptions.attachments` (`?[]discord.AttachmentRef`) lists the attachments an edit keeps;
-  `[]` lets `files` replace them, where Discord used to keep the old ones and add the new
-  (#4). `discord.File.description` sets a file's alt text.
+  `[]` lets `files` replace them in every kind of edit, so the old ones cannot pile up (#4).
+  `discord.File.description` sets a file's alt text.
 - `run` waits for the events already queued before the `client_close` hooks and the plugins'
   teardown, and returns the teardown failures, which it used to log.
 - `stop` closes the shards so that their sessions stay resumable: `save_sessions` and
