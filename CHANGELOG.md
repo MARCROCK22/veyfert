@@ -52,6 +52,8 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   `ClientOptions.sessions` now resume them on the next start. Until they expire, Discord shows
   the bot online.
 - `Plugin` is unchanged, but installing a second plugin with a name that is taken fails.
+- `ShardSession` has the shard count, `total`, and a saved session resumes only under the same
+  count; sessions without it, as saved by older versions, identify again (#1).
 - `veyfert.testing`'s payloads give the bot every permission in the channel, so commands with
   `@[BotPerms]` run in tests. `testing.From`, the last argument of every payload builder, sets
   who sends a payload, their roles and the permissions involved, and `autocomplete_interaction`

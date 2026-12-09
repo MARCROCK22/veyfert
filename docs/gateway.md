@@ -98,6 +98,11 @@ bot.save_sessions('.veyfert/sessions.json')!
 starts empty; use a [cache adapter](cache.md#adapters) to keep it across restarts. Until the
 sessions expire, Discord shows the bot online.
 
+A `veyfert.ShardSession` has the shard, its `total` (the shard count it ran under), the session
+ID, the resume URL and the last sequence number. Discord routes guilds by the shard count, so a
+session resumes only under the same `total`: a bot that restarts with another count identifies
+those shards, and so does a session without `total`, as in files saved by older versions.
+
 ## Lifecycle events
 
 | Event | When |
