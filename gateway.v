@@ -189,7 +189,7 @@ fn (mut s Shard) run() ! {
 
 // session holds one websocket connection open until it closes.
 fn (mut s Shard) session(resuming bool) ! {
-	base := if resuming { s.resume_url } else { s.gateway_url }
+	base := if resuming && !s.client.resume_via_gateway { s.resume_url } else { s.gateway_url }
 	url := '${base.trim_right('/')}/?v=10&encoding=json${if s.client.zstd {
 		'&compress=zstd-stream'
 	} else {

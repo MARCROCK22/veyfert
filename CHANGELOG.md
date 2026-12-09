@@ -56,3 +56,5 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   `@[BotPerms]` run in tests. `testing.From`, the last argument of every payload builder, sets
   who sends a payload, their roles and the permissions involved, and `autocomplete_interaction`
   and `message_menu` build the two payloads that were missing.
+- `ClientOptions.resume_through_gateway_url` makes resumes connect to `gateway_url`, such as a
+  proxy or TLS terminator, instead of READY's `resume_gateway_url` (#3).

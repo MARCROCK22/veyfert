@@ -149,3 +149,10 @@ heartbeats and identifies included, and returns it changed, or `none` to drop it
 Over `wss://`, V's `net.websocket` reads the connection on one thread while veyfert writes
 heartbeats and payloads from others, which the TLS backends do not support. veyfert has no
 workaround yet; see [known-issues.md](known-issues.md).
+
+A proxy or TLS terminator in front of Discord goes in `gateway_url`. Shards resume through the
+`resume_gateway_url` that READY gives, which points to Discord: set
+`resume_through_gateway_url: true` so that resumes go through `gateway_url` too, with the same
+query (`v=10&encoding=json`, and the compression). The proxy must reach the Discord gateway
+that holds the session; if a resume lands elsewhere, Discord invalidates it and the shard
+identifies again.
