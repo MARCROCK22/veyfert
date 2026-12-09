@@ -244,6 +244,9 @@ pub mut:
 	on_permissions_fail fn (mut ctx CommandContext, missing discord.Permissions) ! = default_permissions_fail
 	// on_internal_error gets the errors that hooks return; by default it logs them.
 	on_internal_error fn (mut ctx CommandContext, failure IError) ! = default_internal_error
+	// on_guard_stop gets a guard's denial whole, with its `key` and `args` to translate; by
+	// default it passes the reason to on_guard_error.
+	on_guard_stop fn (mut ctx CommandContext, stop GuardStop) ! = default_guard_stop
 }
 
 // Commands holds the registered commands, their global guards and the default hooks.
@@ -839,25 +842,35 @@ fn internal_error[T](cmd T, mut ctx CommandContext, hook string, failure IError)
 	}
 }
 
-// guard_failed handles a guard's error: a silent stop ends the command, a deny goes to
-// on_guard_error, and any other error is a failure of the command.
+// guard_failed handles a guard's error: a silent stop ends the command, a deny goes to the
+// command's on_guard_stop or on_guard_error, or to the default on_guard_stop, and any other
+// error is a failure of the command.
 fn guard_failed[T](cmd T, mut ctx CommandContext, failure IError) {
 	if failure is GuardStop {
 		ctx.outcome = 'guard'
-		ctx.failure = failure.reason
-		if failure.reason == '' {
+		if failure.silent() {
+			ctx.failure = ''
 			return
+		}
+		ctx.failure = failure.msg()
+		$for m in T.methods {
+			$if m.name == 'on_guard_stop' {
+				cmd.on_guard_stop(mut ctx, failure) or {
+					internal_error(cmd, mut ctx, 'on_guard_stop', err)
+				}
+				return
+			}
 		}
 		$for m in T.methods {
 			$if m.name == 'on_guard_error' {
-				cmd.on_guard_error(mut ctx, failure.reason) or {
+				cmd.on_guard_error(mut ctx, failure.msg()) or {
 					internal_error(cmd, mut ctx, 'on_guard_error', err)
 				}
 				return
 			}
 		}
-		ctx.client.commands.defaults.on_guard_error(mut ctx, failure.reason) or {
-			internal_error(cmd, mut ctx, 'on_guard_error', err)
+		ctx.client.commands.defaults.on_guard_stop(mut ctx, failure) or {
+			internal_error(cmd, mut ctx, 'on_guard_stop', err)
 		}
 		return
 	}
@@ -875,6 +888,10 @@ fn default_run_error(mut ctx CommandContext, failure IError) ! {
 
 fn default_options_error(mut ctx CommandContext, failure IError) ! {
 	ctx.reply_error('Invalid options: ${failure.msg()}.')!
+}
+
+fn default_guard_stop(mut ctx CommandContext, stop GuardStop) ! {
+	ctx.client.commands.defaults.on_guard_error(mut ctx, stop.msg())!
 }
 
 fn default_guard_error(mut ctx CommandContext, reason string) ! {

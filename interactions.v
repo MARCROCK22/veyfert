@@ -68,7 +68,8 @@ pub:
 
 // HandlerGuard is a guard for component and modal handlers: a field whose type implements it
 // runs before `run` or `submit`, as a Guard does before a command. `stop()` ends silently, and
-// `deny(reason)` answers with the reason, through `on_guard_error` when the handler has it.
+// `deny(reason)` answers with the reason, through `on_guard_stop` or `on_guard_error` when the
+// handler has one.
 pub interface HandlerGuard {
 mut:
 	check_handler(mut ctx InteractionContext) !
@@ -518,12 +519,20 @@ fn handler_guards[T, C](mut handler T, mut ctx C, global []HandlerGuardFn) bool 
 // answered, and any other error is a failure of the handler.
 fn handler_guard_failed[T, C](handler T, mut ctx C, failure IError) {
 	if failure is GuardStop {
-		if failure.reason == '' {
+		if failure.silent() {
 			return
 		}
 		$for m in T.methods {
+			$if m.name == 'on_guard_stop' {
+				handler.on_guard_stop(mut ctx, failure) or {
+					handler_internal_error(handler, mut ctx, 'on_guard_stop', err)
+				}
+				return
+			}
+		}
+		$for m in T.methods {
 			$if m.name == 'on_guard_error' {
-				handler.on_guard_error(mut ctx, failure.reason) or {
+				handler.on_guard_error(mut ctx, failure.msg()) or {
 					handler_internal_error(handler, mut ctx, 'on_guard_error', err)
 				}
 				return

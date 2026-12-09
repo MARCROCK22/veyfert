@@ -323,6 +323,49 @@ fn test_component_handlers_have_guards_and_hooks() {
 	assert answer(drec) == 'Not for you'
 }
 
+struct KeyGate {}
+
+fn (mut g KeyGate) check_handler(mut _ InteractionContext) ! {
+	return deny_key('staff_only', {
+		'role': 'mods'
+	}, 'Staff only.')
+}
+
+@[CustomId('keyed')]
+struct Keyed {
+mut:
+	gate KeyGate
+}
+
+fn (k Keyed) run(mut ctx ComponentContext) ! {
+	ctx.update(content: 'ok')!
+}
+
+fn (k Keyed) on_guard_stop(mut ctx ComponentContext, stop GuardStop) ! {
+	ctx.write(content: '${stop.key}/${stop.args['role']}', ephemeral: true)!
+}
+
+@[CustomId('plain')]
+struct Plain {
+mut:
+	gate KeyGate
+}
+
+fn (p Plain) run(mut ctx ComponentContext) ! {
+	ctx.update(content: 'ok')!
+}
+
+fn test_a_handler_gets_the_denial_whole_in_on_guard_stop() {
+	mut c, rec := recording_client()
+	c.components.add(Keyed{})
+	c.components.add(Plain{})
+	c.handle_interaction(click('keyed'))
+	assert answer(rec) == 'staff_only/mods'
+	// Without the hook, the reason answers.
+	c.handle_interaction(click('plain'))
+	assert answer(rec) == 'Staff only.'
+}
+
 fn test_global_handler_guards_run_before_every_component_and_modal() {
 	mut c, rec := recording_client()
 	mut log := &Log{}
