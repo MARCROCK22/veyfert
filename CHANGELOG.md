@@ -48,6 +48,9 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 
 - `run` waits for the events already queued before the `client_close` hooks and the plugins'
   teardown, and returns the teardown failures, which it used to log.
+- `ctx.replied()` and `ctx.deferred()` tell whether the interaction was answered, and
+  `ctx.reply_error(opts MessageOptions)!` is public: replacements of the default hooks answer as
+  the defaults do (#5).
 - `stop` closes the shards so that their sessions stay resumable: `save_sessions` and
   `ClientOptions.sessions` now resume them on the next start. Until they expire, Discord shows
   the bot online.

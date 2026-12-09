@@ -80,12 +80,15 @@ fn main() {
 | `ctx.edit_or_reply(opts)!` | Writes the answer, or edits it when there is one already |
 | `ctx.modal(form)!` | Opens a modal as the answer; see [components.md](components.md#modals) |
 | `ctx.launch_activity()!` | Launches the app's Activity as the answer |
+| `ctx.reply_error(opts)!` | An error only the user sees: the answer, an edit of a deferred one, or a followup |
+| `ctx.replied()` | Whether the interaction has its answer (written, deferred, updated…) |
+| `ctx.deferred()` | Whether `defer_reply` answered, so `edit_response` fills in the answer |
 
 Component handlers also have `ctx.update(opts)!`, which edits the message with the component,
 and `ctx.defer_update()!`, which acknowledges the click without changing anything yet.
 
 `write` fails with "already answered" when the interaction has an answer; use `edit_response`
-or `followup` then.
+or `followup` then. Code that does not know, such as a hook, can check `ctx.replied()`.
 
 ## Message options
 

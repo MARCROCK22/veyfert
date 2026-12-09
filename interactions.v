@@ -426,7 +426,7 @@ struct ModalRegexRoute {
 fn (b ModalBound[T]) invoke(mut ctx ModalContext, values map[string][]string) {
 	mut form := b.proto
 	fill_modal(mut form, values) or {
-		ctx.reply_error('Invalid form: ${err.msg()}.') or {}
+		ctx.reply_error(content: 'Invalid form: ${err.msg()}.') or {}
 		return
 	}
 	if !handler_guards(mut form, mut ctx, ctx.client.modals.guards) {
@@ -529,7 +529,7 @@ fn handler_guard_failed[T, C](handler T, mut ctx C, failure IError) {
 				return
 			}
 		}
-		ctx.reply_error(failure.reason) or {
+		ctx.reply_error(content: failure.msg()) or {
 			ctx.client.logger.error('${T.name}: the guard could not answer')
 		}
 		return
@@ -549,7 +549,7 @@ fn handler_failed[T, C](handler T, mut ctx C, failure IError) {
 		}
 	}
 	ctx.client.logger.error('${T.name}: ${failure}')
-	ctx.reply_error('Something went wrong.') or {}
+	ctx.reply_error(content: 'Something went wrong.') or {}
 }
 
 fn handler_after_run[T, C](handler T, mut ctx C, failure ?IError) {
