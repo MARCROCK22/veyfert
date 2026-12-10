@@ -68,7 +68,18 @@ shard `(id >> 22) % total`. `bot.shard_id_for(guild_id)` computes it.
   `id % max_concurrency` matches share a slot, one identify per slot every 5 seconds.
 
 `bot.reconnect(shard)!` drops one connection, which then resumes. `bot.latency()` is the mean
-time between a heartbeat and its acknowledgement.
+time between a heartbeat and its acknowledgement, and `bot.shard_latency(id)` is one shard's:
+none when this process does not run it, 0 until a heartbeat was acknowledged.
+`bot.shard_total()` is the shard count of the whole bot, 0 until `run` starts; it changes when
+the bot reshards. A health page can list every shard with them:
+
+```v
+for id in 0 .. bot.shard_total() {
+	if rtt := bot.shard_latency(id) {
+		println('shard ${id}: ${rtt.milliseconds()} ms')
+	}
+}
+```
 
 ## Compression
 
@@ -97,6 +108,11 @@ bot.save_sessions('.veyfert/sessions.json')!
 `bot.sessions()` returns them in memory. Resumed shards get no `GUILD_CREATE`s, so the cache
 starts empty; use a [cache adapter](cache.md#adapters) to keep it across restarts. Until the
 sessions expire, Discord shows the bot online.
+
+A `veyfert.ShardSession` has the shard, its `total` (the shard count it ran under), the session
+ID, the resume URL and the last sequence number. Discord routes guilds by the shard count, so a
+session resumes only under the same `total`: a bot that restarts with another count identifies
+those shards, and so does a session without `total`, as in files saved by older versions.
 
 ## Lifecycle events
 

@@ -107,8 +107,9 @@ fn main() {
 	bot.commands.add(Tag{})
 	bot.commands.add(ShowAvatar{})
 	// The default answer when a command's `run` fails, for commands without on_run_error.
+	// reply_error answers, edits the deferred answer or follows up, as the command left it.
 	bot.commands.defaults.on_run_error = fn (mut ctx veyfert.CommandContext, failure IError) ! {
-		ctx.write(content: 'Something went wrong.', ephemeral: true)!
+		ctx.reply_error(content: 'Something went wrong.')!
 	}
 	bot.commands.observe(fn (e veyfert.CommandEvent) {
 		println('/${e.path} by ${e.user_id}: ${e.outcome} in ${e.duration}')
@@ -211,6 +212,7 @@ Hooks are optional methods of the command. Without one, `bot.commands.defaults` 
 | `on_options_error(mut ctx, failure IError) !` | An option was invalid, or `check_options` failed | An ephemeral error |
 | `on_before_guards(mut ctx) !` | Before the guards | — |
 | `on_guard_error(mut ctx, reason string) !` | A guard denied with a reason | An ephemeral error with the reason |
+| `on_guard_stop(mut ctx, stop veyfert.GuardStop) !` | A guard denied; it has the denial's `key` and `args` too | Calls `on_guard_error` with the reason |
 | `on_bot_permissions_fail(mut ctx, missing discord.Permissions) !` | The bot lacks `@[BotPerms]` | An ephemeral error listing them |
 | `on_permissions_fail(mut ctx, missing discord.Permissions) !` | A prefix command's author lacks `@[Perms]` | An error listing them |
 | `on_run_error(mut ctx, failure IError) !` | `run` failed | Logs it and answers that something failed |
@@ -219,6 +221,11 @@ Hooks are optional methods of the command. Without one, `bot.commands.defaults` 
 
 Hook methods take the command by value and return `!`, like `run`. The defaults are fields of
 `bot.commands.defaults` that you can replace, as in the example.
+
+A hook may run before or after the command answered. `ctx.reply_error(opts)!` answers the way
+the defaults do: an ephemeral answer when there is none yet, an edit of a deferred one, or an
+ephemeral followup. `ctx.replied()` and `ctx.deferred()` tell which case it is, for a hook that
+answers its own way.
 
 ## Entry points
 

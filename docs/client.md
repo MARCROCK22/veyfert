@@ -138,7 +138,8 @@ resumes, plugin installs and the errors that listeners and handlers return.
 
 - `bot.bot_id()!` is the bot's user ID: the one READY gave, or asked to Discord once.
 - `bot.application_id()!` is its application ID, the same way.
-- `bot.latency()` is the mean heartbeat round trip over the shards.
+- `bot.latency()` is the mean heartbeat round trip over the shards, and `bot.shard_latency(id)`
+  one shard's; `bot.shard_total()` is the shard count. See [gateway.md](gateway.md#shards).
 
 ## What else is on the client
 

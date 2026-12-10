@@ -46,15 +46,31 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 
 ### Changes
 
+- `MessageOptions.attachments` (`?[]discord.AttachmentRef`) lists the attachments an edit keeps;
+  `[]` lets `files` replace them in every kind of edit, so the old ones cannot pile up (#4).
+  `discord.File.description` sets a file's alt text.
 - `run` waits for the events already queued before the `client_close` hooks and the plugins'
   teardown, and returns the teardown failures, which it used to log.
+- `ctx.replied()` and `ctx.deferred()` tell whether the interaction was answered, and
+  `ctx.reply_error(opts MessageOptions)!` is public: replacements of the default hooks answer as
+  the defaults do (#5).
 - `stop` closes the shards so that their sessions stay resumable: `save_sessions` and
   `ClientOptions.sessions` now resume them on the next start. Until they expire, Discord shows
   the bot online.
+- Guard denials can be translated: `GuardStop` has `key` and `args`, `deny_key(key, args,
+  reason)` sets them, the built-in guards use them (`cooldown` with `seconds`,
+  `missing_permissions`, `guild_only`), and `on_guard_stop(mut ctx, stop GuardStop)` gets the
+  whole denial, as a method or in `c.commands.defaults` (#6).
+- `cooldown_in(store, name, uses, per)` counts a cooldown's uses in a `CooldownStore`, such as
+  one in Redis that the bot's processes share; `memory_cooldown_store()` is the default (#6).
 - `Plugin` is unchanged, but installing a second plugin with a name that is taken fails.
+- `ShardSession` has the shard count, `total`, and a saved session resumes only under the same
+  count; sessions without it, as saved by older versions, identify again (#1).
 - `veyfert.testing`'s payloads give the bot every permission in the channel, so commands with
   `@[BotPerms]` run in tests. `testing.From`, the last argument of every payload builder, sets
   who sends a payload, their roles and the permissions involved, and `autocomplete_interaction`
   and `message_menu` build the two payloads that were missing.
 - `ClientOptions.resume_through_gateway_url` makes resumes connect to `gateway_url`, such as a
   proxy or TLS terminator, instead of READY's `resume_gateway_url` (#3).
+- `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
+  run it, and `c.shard_total()` is the bot's shard count (#2).

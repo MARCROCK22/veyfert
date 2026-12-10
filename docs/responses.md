@@ -80,12 +80,15 @@ fn main() {
 | `ctx.edit_or_reply(opts)!` | Writes the answer, or edits it when there is one already |
 | `ctx.modal(form)!` | Opens a modal as the answer; see [components.md](components.md#modals) |
 | `ctx.launch_activity()!` | Launches the app's Activity as the answer |
+| `ctx.reply_error(opts)!` | An error only the user sees: the answer, an edit of a deferred one, or a followup |
+| `ctx.replied()` | Whether the interaction has its answer (written, deferred, updated…) |
+| `ctx.deferred()` | Whether `defer_reply` answered, so `edit_response` fills in the answer |
 
 Component handlers also have `ctx.update(opts)!`, which edits the message with the component,
 and `ctx.defer_update()!`, which acknowledges the click without changing anything yet.
 
 `write` fails with "already answered" when the interaction has an answer; use `edit_response`
-or `followup` then.
+or `followup` then. Code that does not know, such as a hook, can check `ctx.replied()`.
 
 ## Message options
 
@@ -96,7 +99,8 @@ or `followup` then.
 | `content` | The text, up to 2000 characters |
 | `embeds` | Up to 10 `discord.Embed`; each is validated against Discord's limits before it is sent |
 | `components` | Buttons, selects, or components v2; see [components.md](components.md) |
-| `files` | Attachments: `discord.File{name, data, content_type}` |
+| `files` | Attachments: `discord.File{name, data, content_type, description}` |
+| `attachments` | In an edit, the attachments the message keeps; see [below](#replacing-attachments) |
 | `poll` | A poll: `discord.poll('Question?', ['Yes', 'No'], 24, false)` |
 | `allowed_mentions` | Who the message may ping: `parse`, `users`, `roles`, `replied_user` |
 | `ephemeral` | Only the author sees it; answers and followups only |
@@ -128,6 +132,32 @@ ctx.write(
 	}]
 )!
 ```
+
+## Replacing attachments
+
+Without `attachments`, Discord decides which of a message's attachments an edit with `files`
+keeps, and it does not always drop the old ones: a message that changes its image on every
+click can pile them up, and a message holds at most 10. `attachments` lists the ones to keep,
+by ID, and the new `files` come after them, in every kind of edit:
+
+```v
+// Only the new card stays: `[]` keeps none of the old attachments.
+ctx.update(files: [card], attachments: [])!
+
+// Keeps the message's first attachment, and adds the new card after it.
+msg := ctx.interaction.message or { return }
+ctx.edit_response(
+	files:       [card]
+	attachments: [discord.AttachmentRef{
+		id: msg.attachments[0].id
+	}]
+)!
+```
+
+`attachments: none`, the default, sends no list. A file's `description` is sent in the list, so
+an edit with a described file and `attachments: none` keeps only the new files; list the old
+ones to keep them. `attachments` works in every edit: `ctx.update`,
+`ctx.edit_response`, `c.messages.edit` and `c.interactions.edit_message`.
 
 ## Embeds
 

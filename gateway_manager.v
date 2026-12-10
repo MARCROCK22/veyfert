@@ -100,7 +100,11 @@ pub fn (mut c Client) run() ! {
 	}
 	mut shards := []&Shard{}
 	for id in range.start .. range.end {
-		saved := c.saved_sessions.filter(it.shard == id && it.session_id != '')
+		saved := c.saved_sessions.filter(it.shard == id && it.total == range.total
+			&& it.session_id != '')
+		if saved.len == 0 && c.saved_sessions.any(it.shard == id && it.session_id != '') {
+			c.logger.info('shard ${id}: the saved session is for another shard count than ${range.total}; identifying')
+		}
 		shards << &Shard{
 			id:          id
 			total:       range.total
@@ -204,6 +208,23 @@ pub fn (mut c Client) latency() time.Duration {
 		total += s.get_latency()
 	}
 	return total / time.Duration(shards.len)
+}
+
+// shard_latency is the time between shard `id`'s last heartbeat and its acknowledgement: 0
+// until one was acknowledged, none when this process does not run the shard.
+pub fn (c &Client) shard_latency(id int) ?time.Duration {
+	mut s := c.shard_by_id(id) or { return none }
+	return s.get_latency()
+}
+
+// shard_total is the bot's shard count, of every process: the `total` of the shard range, or
+// Discord's recommendation. It is 0 until `run` starts, and resharding changes it.
+pub fn (c &Client) shard_total() int {
+	c.shards_mu.rlock()
+	defer {
+		c.shards_mu.runlock()
+	}
+	return c.total_shards
 }
 
 // set_presence updates the bot's presence on every shard. Shards that identify later use it too.
@@ -425,13 +446,15 @@ fn (mut c Client) shard_guilds_ready(shard int, guilds int) {
 	}
 }
 
-// ShardSession is what a shard needs to resume after a restart.
+// ShardSession is what a shard needs to resume after a restart. A session resumes only under
+// the shard count it was opened with, `total`: Discord routes guilds by it.
 pub struct ShardSession {
 pub:
 	shard      int
 	session_id string
 	resume_url string
 	seq        int
+	total      int // the shard count; 0, as in files saved before it existed, never resumes
 }
 
 // sessions returns the session of every shard. Save them when stopping and pass them back in
@@ -447,6 +470,7 @@ pub fn (mut c Client) sessions() []ShardSession {
 			session_id: s.session_id
 			resume_url: s.resume_url
 			seq:        s.seq
+			total:      s.total
 		}
 		s.mu.unlock()
 	}

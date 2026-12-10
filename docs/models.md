@@ -72,13 +72,16 @@ Discord's IDs are `discord.Snowflake`, a `u64` that travels as a string in JSON.
 
 ## Files
 
-`discord.File` is a name, bytes and a content type:
+`discord.File` is a name, bytes, a content type and an optional `description` (alt text):
 
 - `discord.file_from_path('chart.png')!`: the type comes from the extension.
 - `discord.file_from_url('https://…', 'name.png')!`: downloads it.
 - `discord.file_from_base64(name, data, content_type)!`: plain base64 or a `data:` URI, whose type
   wins.
 - `file.data_uri()`: the file as a `data:` URI, as some endpoints want images.
+
+`discord.AttachmentRef{id, filename, description}` points to an attachment a message already
+has, for `MessageOptions.attachments`; see [responses.md](responses.md#replacing-attachments).
 
 ## CDN URLs
 

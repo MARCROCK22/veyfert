@@ -37,10 +37,14 @@ mut:
 @[params]
 pub struct MessageOptions {
 pub:
-	content          ?string
-	embeds           ?[]discord.Embed
-	components       ?[]discord.Component // components v2 set message_flag_components_v2 for you
-	files            []discord.File
+	content    ?string
+	embeds     ?[]discord.Embed
+	components ?[]discord.Component // components v2 set message_flag_components_v2 for you
+	files      []discord.File
+	// attachments are the message's current attachments an edit keeps; the new `files` are
+	// added after them. `[]` keeps none, so the files replace them. none sends no list and
+	// leaves it to Discord, unless a file has a description: then only the files are listed.
+	attachments      ?[]discord.AttachmentRef
 	poll             ?discord.Poll
 	allowed_mentions ?discord.AllowedMentions
 	ephemeral        bool // only the author sees it; answers and followups only
@@ -53,11 +57,45 @@ struct MessagePayload {
 	content           ?string
 	embeds            ?[]discord.Embed
 	components        ?[]discord.Component
+	attachments       ?[]AttachmentPayload
 	poll              ?discord.Poll
 	allowed_mentions  ?discord.AllowedMentions
 	tts               ?bool
 	flags             ?int
 	message_reference ?discord.MessageReference
+}
+
+// AttachmentPayload is an entry of a message's `attachments`: a kept attachment by its ID, or
+// a new file by its index in `files[n]`.
+struct AttachmentPayload {
+	id          string
+	filename    ?string
+	description ?string
+}
+
+// attachments_payload lists the attachments a message ends with: the kept ones, then one per
+// new file. It is none when `attachments` is none and no file has a description, so the
+// payload is what it was before the field existed.
+fn attachments_payload(opts MessageOptions) ?[]AttachmentPayload {
+	if opts.attachments == none && opts.files.all(it.description == '') {
+		return none
+	}
+	mut list := []AttachmentPayload{}
+	for a in opts.attachments or { []discord.AttachmentRef{} } {
+		list << AttachmentPayload{
+			id:          a.id.str()
+			filename:    a.filename
+			description: a.description
+		}
+	}
+	for i, f in opts.files {
+		list << AttachmentPayload{
+			id:          i.str()
+			filename:    f.name
+			description: if f.description != '' { f.description } else { none }
+		}
+	}
+	return list
 }
 
 struct Callback[T] {
@@ -82,6 +120,7 @@ fn message_payload(opts MessageOptions) !MessagePayload {
 		content:           opts.content
 		embeds:            opts.embeds
 		components:        opts.components
+		attachments:       attachments_payload(opts)
 		poll:              opts.poll
 		allowed_mentions:  opts.allowed_mentions
 		tts:               if opts.tts { true } else { none }
@@ -273,15 +312,29 @@ pub fn (mut ctx InteractionContext) edit_or_reply(opts MessageOptions) ! {
 	}
 }
 
+// replied tells whether the interaction has its answer: `write`, a defer, `update`, a modal…
+// Then `write` fails, and `edit_response` or `followup` add to the answer.
+pub fn (ctx &InteractionContext) replied() bool {
+	return ctx.replied
+}
+
+// deferred tells whether `defer_reply` answered: the answer is a loading state that
+// `edit_response` fills in. After `defer_update` it is false: `edit_response` would edit the
+// component's message instead.
+pub fn (ctx &InteractionContext) deferred() bool {
+	return ctx.deferred
+}
+
 // reply_error tells the user, privately, that something failed: in the answer when there is
-// none yet or it was deferred, in a followup otherwise.
-fn (mut ctx InteractionContext) reply_error(text string) ! {
+// none yet or it was deferred, in an ephemeral followup otherwise. The default hooks answer
+// with it, and replacements of them can too: `ctx.reply_error(content: text)!`.
+pub fn (mut ctx InteractionContext) reply_error(opts MessageOptions) ! {
 	if ctx.deferred {
-		ctx.edit_response(content: text)!
+		ctx.edit_response(opts)!
 	} else if ctx.replied {
-		ctx.followup(content: text, ephemeral: true)!
+		ctx.followup(MessageOptions{ ...opts, ephemeral: true })!
 	} else {
-		ctx.write(content: text, ephemeral: true)!
+		ctx.write(MessageOptions{ ...opts, ephemeral: true })!
 	}
 }
 
