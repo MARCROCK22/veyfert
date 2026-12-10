@@ -37,6 +37,9 @@ pub:
 	// Resharding follows the shard count Discord recommends while the bot runs, when this
 	// process runs every shard; see Resharding.
 	resharding Resharding
+	// Resumes connect to `gateway_url` too, instead of the `resume_gateway_url` that READY
+	// gives, so a proxy or TLS terminator set as `gateway_url` sees every connection.
+	resume_through_gateway_url bool
 }
 
 // Client owns the gateway connections, the REST client, and the registered commands and listeners.
@@ -82,6 +85,7 @@ mut:
 	workers             int
 	interaction_workers int
 	resharding          Resharding
+	resume_via_gateway  bool // ClientOptions.resume_through_gateway_url
 	// Guards `shards` and `total_shards`, which resharding replaces.
 	shards_mu            &sync.RwMutex = sync.new_rwmutex()
 	shards               []&Shard
@@ -145,6 +149,7 @@ pub fn new_client(opts ClientOptions) &Client {
 		saved_sessions:       opts.sessions
 		shard_range:          opts.shards
 		resharding:           opts.resharding
+		resume_via_gateway:   opts.resume_through_gateway_url
 		workers:              if opts.workers > 0 { opts.workers } else { 1 }
 		interaction_workers:  if opts.interaction_workers > 0 {
 			opts.interaction_workers

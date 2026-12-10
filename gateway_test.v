@@ -266,6 +266,35 @@ fn test_resumes_after_close_4000() {
 	c.stop()
 }
 
+// resume_path connects through `<gateway_url>/proxy`, drops the connection and returns the
+// path the resume asked for. READY's resume_gateway_url has no path.
+fn resume_path(port int, through bool) string {
+	mut fg := start_fake_gateway(port, [])
+	mut c := new_client(
+		token:                      'test-token'
+		gateway_url:                'ws://127.0.0.1:${port}/proxy'
+		shards:                     ShardRange{
+			start: 0
+			end:   1
+			total: 1
+		}
+		resume_through_gateway_url: through
+	)
+	c.logger.set_level(.disabled)
+	c.reconnect_backoff = 10 * time.millisecond
+	connect(mut fg, mut c)
+	assert fg.path.starts_with('/proxy/?v=10')
+	fg.close(0)
+	assert resumed_once(mut fg), 'no RESUME after a dropped connection'
+	c.stop()
+	return fg.path
+}
+
+fn test_resumes_can_go_through_the_gateway_url() {
+	assert resume_path(31921, false).starts_with('/?v=10'), 'the resume did not use resume_gateway_url'
+	assert resume_path(31922, true).starts_with('/proxy/?v=10'), 'the resume bypassed gateway_url'
+}
+
 fn test_identifies_again_after_close_4009() {
 	mut fg := start_fake_gateway(31903, [])
 	mut c := fake_client(31903)

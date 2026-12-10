@@ -55,6 +55,7 @@ fn main() {
 | `compress` | false | Discord compresses large payloads with zlib |
 | `zstd` | false | Compresses the whole connection with zstd-stream; build with `-d veyfert_zstd` |
 | `gateway_url` | Discord's | Another gateway URL, for a proxy or tests |
+| `resume_through_gateway_url` | false | Resumes connect to `gateway_url` too, not to READY's `resume_gateway_url`; see [gateway.md](gateway.md#tls) |
 | `cache` | everything | `cache.Options`: what the cache keeps, and an adapter; see [cache.md](cache.md) |
 | `prefixes` | none | Run commands from messages that start with these; see [prefix-commands.md](prefix-commands.md) |
 | `max_message_bytes` | 8 MiB | The largest gateway message accepted |
