@@ -57,6 +57,12 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 - `stop` closes the shards so that their sessions stay resumable: `save_sessions` and
   `ClientOptions.sessions` now resume them on the next start. Until they expire, Discord shows
   the bot online.
+- Guard denials can be translated: `GuardStop` has `key` and `args`, `deny_key(key, args,
+  reason)` sets them, the built-in guards use them (`cooldown` with `seconds`,
+  `missing_permissions`, `guild_only`), and `on_guard_stop(mut ctx, stop GuardStop)` gets the
+  whole denial, as a method or in `c.commands.defaults` (#6).
+- `cooldown_in(store, name, uses, per)` counts a cooldown's uses in a `CooldownStore`, such as
+  one in Redis that the bot's processes share; `memory_cooldown_store()` is the default (#6).
 - `Plugin` is unchanged, but installing a second plugin with a name that is taken fails.
 - `veyfert.testing`'s payloads give the bot every permission in the channel, so commands with
   `@[BotPerms]` run in tests. `testing.From`, the last argument of every payload builder, sets

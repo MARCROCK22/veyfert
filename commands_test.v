@@ -308,6 +308,109 @@ fn test_a_cooldown_limits_each_user_and_run_sees_its_state() {
 	assert reply(rec) == 'Slow down: try again in 60 s.'
 }
 
+@[Declare(name: 'slowkey', description: 'Translates its denials')]
+struct SlowKey {
+mut:
+	cd Cooldown = cooldown(1, time.minute)
+}
+
+fn (s SlowKey) run(mut ctx CommandContext) ! {
+	ctx.write(content: 'ran')!
+}
+
+fn (s SlowKey) on_guard_stop(mut ctx CommandContext, stop GuardStop) ! {
+	ctx.write(content: '${stop.key} ${stop.args}')!
+}
+
+fn test_a_denial_has_a_key_and_args_to_translate() {
+	mut c, rec := recording_client()
+	c.commands.add(SlowKey{})
+	c.commands.add(Slow{})
+	c.handle_interaction(command('slowkey', '[]'))
+	c.handle_interaction(command('slowkey', '[]'))
+	assert reply(rec) == "cooldown {'seconds': '60'}"
+	// The default on_guard_stop passes the reason to on_guard_error.
+	c.handle_interaction(command('slow', '[]'))
+	c.handle_interaction(command('slow', '[]'))
+	assert reply(rec) == 'Slow down: try again in 60 s.'
+	// A bot replaces it to translate every denial.
+	c.commands.defaults.on_guard_stop = fn (mut ctx CommandContext, stop GuardStop) ! {
+		if stop.key == 'cooldown' {
+			ctx.write(content: 'Espera ${stop.args['seconds']} s.', ephemeral: true)!
+		}
+	}
+	c.handle_interaction(command('slow', '[]'))
+	assert reply(rec) == 'Espera 60 s.'
+	assert ephemeral(rec)
+	stopped := deny_key('staff_only', {}, '')
+	assert stopped is GuardStop
+	if stopped is GuardStop {
+		assert stopped.reason == 'staff_only' && !stopped.silent()
+	}
+	assert (stop() as GuardStop).silent()
+}
+
+// CountingStore is a CooldownStore as a database would keep it: one count per key and window.
+struct CountingStore {
+mut:
+	keys []string
+}
+
+fn (mut s CountingStore) hit(key string, uses int, per time.Duration) !CooldownHit {
+	s.keys << key
+	n := s.keys.filter(it == key).len
+	if n > uses {
+		return CooldownHit{
+			retry_after: per / 2
+		}
+	}
+	return CooldownHit{
+		allowed:   true
+		remaining: uses - n
+	}
+}
+
+@[Declare(name: 'stored', description: 'Counted in a store')]
+struct Stored {
+mut:
+	cd Cooldown
+}
+
+fn (s Stored) run(mut ctx CommandContext) ! {
+	ctx.write(content: 'left ${s.cd.remaining}')!
+}
+
+fn test_a_cooldown_counts_in_the_store_it_is_given() {
+	mut store := &CountingStore{}
+	mut c, rec := recording_client()
+	c.commands.add(Stored{
+		cd: cooldown_in(store, '', 2, time.minute)
+	})
+	c.handle_interaction(command('stored', '[]'))
+	assert reply(rec) == 'left 1'
+	c.handle_interaction(command('stored', '[]'))
+	assert reply(rec) == 'left 0'
+	c.handle_interaction(command('stored', '[]'))
+	assert reply(rec) == 'Slow down: try again in 30 s.'
+	// The key is the command path, or the name given, and the user.
+	assert store.keys == ['stored:7', 'stored:7', 'stored:7']
+
+	// Two processes that share a store share the allowance.
+	shared := memory_cooldown_store()
+	mut a, rec_a := recording_client()
+	mut b, rec_b := recording_client()
+	a.commands.add(Stored{
+		cd: cooldown_in(shared, 'deploy', 1, time.minute)
+	})
+	b.commands.add(Stored{
+		cd: cooldown_in(shared, 'deploy', 1, time.minute)
+	})
+	a.handle_interaction(command('stored', '[]'))
+	assert reply(rec_a) == 'left 0'
+	b.handle_interaction(command('stored', '[]'))
+	assert reply(rec_b) == 'Slow down: try again in 60 s.'
+}
+
 @[Declare(name: 'broken', description: 'Always fails')]
 struct Broken {}
 

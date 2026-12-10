@@ -212,6 +212,7 @@ Hooks are optional methods of the command. Without one, `bot.commands.defaults` 
 | `on_options_error(mut ctx, failure IError) !` | An option was invalid, or `check_options` failed | An ephemeral error |
 | `on_before_guards(mut ctx) !` | Before the guards | — |
 | `on_guard_error(mut ctx, reason string) !` | A guard denied with a reason | An ephemeral error with the reason |
+| `on_guard_stop(mut ctx, stop veyfert.GuardStop) !` | A guard denied; it has the denial's `key` and `args` too | Calls `on_guard_error` with the reason |
 | `on_bot_permissions_fail(mut ctx, missing discord.Permissions) !` | The bot lacks `@[BotPerms]` | An ephemeral error listing them |
 | `on_permissions_fail(mut ctx, missing discord.Permissions) !` | A prefix command's author lacks `@[Perms]` | An error listing them |
 | `on_run_error(mut ctx, failure IError) !` | `run` failed | Logs it and answers that something failed |

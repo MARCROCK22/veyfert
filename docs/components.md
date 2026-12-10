@@ -170,8 +170,8 @@ message as the answer, and `ctx.defer_update()!` acknowledges the click; the oth
 
 Like a command's, a handler's fields travel with every copy, and fields whose type is a
 `HandlerGuard` are guards (see [guards.md](guards.md#guards-for-components-and-modals)).
-Handlers have `on_before_guards`, `on_guard_error`, `on_run_error`, `on_after_run` and
-`on_internal_error` hooks.
+Handlers have `on_before_guards`, `on_guard_stop`, `on_guard_error`, `on_run_error`,
+`on_after_run` and `on_internal_error` hooks.
 
 ## Modals
 
