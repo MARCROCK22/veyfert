@@ -449,3 +449,67 @@ fn test_context_methods_use_the_interaction_webhook() ! {
 	ctx.delete_response()!
 	assert rec.requests.last().method == .delete
 }
+
+fn test_the_answered_state_is_public_and_reply_error_follows_it() ! {
+	mut c, rec := recording_client()
+	mut fresh := &CommandContext{
+		interaction: json2.decode[discord.Interaction](command('x', '[]'))!
+		client:      c
+	}
+	assert !fresh.replied() && !fresh.deferred()
+	// Not answered yet: an ephemeral answer, whatever the options say.
+	fresh.reply_error(
+		content: 'Nope'
+		embeds:  [discord.Embed{
+			title: 'Error'
+		}]
+	)!
+	assert rec.requests.last().body == '{"type":4,"data":{"content":"Nope","embeds":[{"title":"Error","fields":[]}],"flags":64}}'
+	assert fresh.replied() && !fresh.deferred()
+	// Answered: an ephemeral followup.
+	fresh.reply_error(content: 'Again')!
+	assert rec.requests.last().url.ends_with('/webhooks/20/tok?wait=true')
+	assert rec.requests.last().body == '{"content":"Again","flags":64}'
+
+	mut slow := &CommandContext{
+		interaction: json2.decode[discord.Interaction](command('x', '[]'))!
+		client:      c
+	}
+	slow.defer_reply(false)!
+	assert slow.replied() && slow.deferred()
+	// Deferred: it fills in the loading answer.
+	slow.reply_error(content: 'Late')!
+	assert rec.requests.last().method == .patch
+	assert rec.requests.last().url.ends_with('/webhooks/20/tok/messages/@original')
+	assert rec.requests.last().body == '{"content":"Late"}'
+}
+
+@[Declare(name: 'slowfail', description: 'Defers, then fails')]
+struct SlowFail {}
+
+fn (f SlowFail) run(mut ctx CommandContext) ! {
+	ctx.defer_reply(false)!
+	return error('boom')
+}
+
+fn test_a_replaced_default_hook_sees_the_answered_state() {
+	mut c, rec := recording_client()
+	c.commands.add(SlowFail{})
+	c.commands.add(Fails{})
+	c.commands.defaults.on_run_error = fn (mut ctx CommandContext, failure IError) ! {
+		state := if ctx.deferred() {
+			'deferred'
+		} else if ctx.replied() {
+			'replied'
+		} else {
+			'new'
+		}
+		ctx.reply_error(content: 'Falló (${state})')!
+	}
+	c.handle_interaction(command('slowfail', '[]'))
+	assert rec.requests.last().method == .patch
+	assert rec.requests.last().body == '{"content":"Falló (deferred)"}'
+	c.handle_interaction(command('fails', '[]'))
+	assert reply(rec) == 'Falló (new)'
+	assert ephemeral(rec)
+}

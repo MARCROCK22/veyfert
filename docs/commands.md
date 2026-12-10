@@ -107,8 +107,9 @@ fn main() {
 	bot.commands.add(Tag{})
 	bot.commands.add(ShowAvatar{})
 	// The default answer when a command's `run` fails, for commands without on_run_error.
+	// reply_error answers, edits the deferred answer or follows up, as the command left it.
 	bot.commands.defaults.on_run_error = fn (mut ctx veyfert.CommandContext, failure IError) ! {
-		ctx.write(content: 'Something went wrong.', ephemeral: true)!
+		ctx.reply_error(content: 'Something went wrong.')!
 	}
 	bot.commands.observe(fn (e veyfert.CommandEvent) {
 		println('/${e.path} by ${e.user_id}: ${e.outcome} in ${e.duration}')
@@ -219,6 +220,11 @@ Hooks are optional methods of the command. Without one, `bot.commands.defaults` 
 
 Hook methods take the command by value and return `!`, like `run`. The defaults are fields of
 `bot.commands.defaults` that you can replace, as in the example.
+
+A hook may run before or after the command answered. `ctx.reply_error(opts)!` answers the way
+the defaults do: an ephemeral answer when there is none yet, an edit of a deferred one, or an
+ephemeral followup. `ctx.replied()` and `ctx.deferred()` tell which case it is, for a hook that
+answers its own way.
 
 ## Entry points
 

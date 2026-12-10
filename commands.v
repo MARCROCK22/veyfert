@@ -870,23 +870,23 @@ fn (ctx &CommandContext) log_hook(hook string, failure IError) {
 
 fn default_run_error(mut ctx CommandContext, failure IError) ! {
 	ctx.client.logger.error('command `${ctx.path}`: ${failure}')
-	ctx.reply_error('Something went wrong.')!
+	ctx.reply_error(content: 'Something went wrong.')!
 }
 
 fn default_options_error(mut ctx CommandContext, failure IError) ! {
-	ctx.reply_error('Invalid options: ${failure.msg()}.')!
+	ctx.reply_error(content: 'Invalid options: ${failure.msg()}.')!
 }
 
 fn default_guard_error(mut ctx CommandContext, reason string) ! {
-	ctx.reply_error(reason)!
+	ctx.reply_error(content: reason)!
 }
 
 fn default_bot_permissions_fail(mut ctx CommandContext, missing discord.Permissions) ! {
-	ctx.reply_error('I need these permissions here: ${missing.names()}.')!
+	ctx.reply_error(content: 'I need these permissions here: ${missing.names()}.')!
 }
 
 fn default_permissions_fail(mut ctx CommandContext, missing discord.Permissions) ! {
-	ctx.reply_error('You need these permissions here: ${missing.names()}.')!
+	ctx.reply_error(content: 'You need these permissions here: ${missing.names()}.')!
 }
 
 fn default_internal_error(mut ctx CommandContext, failure IError) ! {
