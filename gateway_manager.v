@@ -210,6 +210,23 @@ pub fn (mut c Client) latency() time.Duration {
 	return total / time.Duration(shards.len)
 }
 
+// shard_latency is the time between shard `id`'s last heartbeat and its acknowledgement: 0
+// until one was acknowledged, none when this process does not run the shard.
+pub fn (c &Client) shard_latency(id int) ?time.Duration {
+	mut s := c.shard_by_id(id) or { return none }
+	return s.get_latency()
+}
+
+// shard_total is the bot's shard count, of every process: the `total` of the shard range, or
+// Discord's recommendation. It is 0 until `run` starts, and resharding changes it.
+pub fn (c &Client) shard_total() int {
+	c.shards_mu.rlock()
+	defer {
+		c.shards_mu.runlock()
+	}
+	return c.total_shards
+}
+
 // set_presence updates the bot's presence on every shard. Shards that identify later use it too.
 pub fn (mut c Client) set_presence(p discord.Presence) ! {
 	c.mu.lock()

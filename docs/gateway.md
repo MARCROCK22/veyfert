@@ -68,7 +68,18 @@ shard `(id >> 22) % total`. `bot.shard_id_for(guild_id)` computes it.
   `id % max_concurrency` matches share a slot, one identify per slot every 5 seconds.
 
 `bot.reconnect(shard)!` drops one connection, which then resumes. `bot.latency()` is the mean
-time between a heartbeat and its acknowledgement.
+time between a heartbeat and its acknowledgement, and `bot.shard_latency(id)` is one shard's:
+none when this process does not run it, 0 until a heartbeat was acknowledged.
+`bot.shard_total()` is the shard count of the whole bot, 0 until `run` starts; it changes when
+the bot reshards. A health page can list every shard with them:
+
+```v
+for id in 0 .. bot.shard_total() {
+	if rtt := bot.shard_latency(id) {
+		println('shard ${id}: ${rtt.milliseconds()} ms')
+	}
+}
+```
 
 ## Compression
 

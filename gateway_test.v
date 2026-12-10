@@ -584,6 +584,32 @@ fn test_send_interceptors_change_or_drop_payloads() {
 	c.stop()
 }
 
+fn test_each_shard_has_its_latency_and_the_client_knows_the_total() {
+	mut fg := start_fake_gateway(31919, [])
+	mut c := new_client(
+		token:       'test-token'
+		gateway_url: 'ws://127.0.0.1:31919'
+		shards:      ShardRange{
+			start: 0
+			end:   1
+			total: 2
+		}
+	)
+	c.logger.set_level(.disabled)
+	c.identify_queue.interval = 10 * time.millisecond
+	assert c.shard_total() == 0
+	assert c.shard_latency(0) == none
+	connect(mut fg, mut c)
+	assert c.shard_total() == 2
+	// Shard 1 runs in another process.
+	assert c.shard_latency(1) == none
+	assert wait_until(fn [c] () bool {
+		return (c.shard_latency(0) or { 0 }) > 0
+	}, 5 * time.second), 'no heartbeat was acknowledged'
+	assert c.latency() > 0
+	c.stop()
+}
+
 fn test_request_soundboard_sounds_sends_op_31_to_the_shard_of_the_guilds() {
 	mut fg := start_fake_gateway(31916, [])
 	mut c := fake_client(31916)
