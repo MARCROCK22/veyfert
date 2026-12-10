@@ -454,6 +454,7 @@ fn test_a_saved_session_resumes_at_startup() {
 	saved := first.sessions()
 	first.stop()
 	assert saved.len == 1 && saved[0].session_id == 's1' && saved[0].resume_url != ''
+	assert saved[0].total == 1
 	path := os.join_path(os.temp_dir(), 'veyfert_sessions_test.json')
 	defer {
 		os.rm(path) or {}
@@ -480,6 +481,44 @@ fn test_a_saved_session_resumes_at_startup() {
 	assert recv_until(ready, 2 * time.second) or { false }, 'BOT_READY did not fire'
 	c.stop()
 	assert load_sessions(path + '.missing') == []
+}
+
+fn test_a_saved_session_of_another_shard_count_does_not_resume() {
+	mut fg := start_fake_gateway(31918, [])
+	path := os.join_path(os.temp_dir(), 'veyfert_sessions_total_test.json')
+	defer {
+		os.rm(path) or {}
+	}
+	// A file from before `total` existed, and a session opened with 1 shard.
+	os.write_file(path, '[{"shard":0,"session_id":"old","resume_url":"ws://127.0.0.1:31918","seq":3}]') or {
+		panic(err)
+	}
+	mut sessions := load_sessions(path)
+	assert sessions.len == 1 && sessions[0].total == 0
+	sessions << ShardSession{
+		shard:      0
+		session_id: 'one'
+		resume_url: 'ws://127.0.0.1:31918'
+		seq:        3
+		total:      1
+	}
+	mut c := new_client(
+		token:       'test-token'
+		gateway_url: 'ws://127.0.0.1:31918'
+		shards:      ShardRange{
+			start: 0
+			end:   1
+			total: 2
+		}
+		sessions:    sessions
+	)
+	c.logger.set_level(.disabled)
+	c.identify_queue.interval = 10 * time.millisecond
+	connect(mut fg, mut c)
+	assert fg.count(6) == 0, 'it resumed a session opened with another shard count'
+	assert fg.last(2).contains('"shard":[0,2]')
+	assert c.sessions()[0].total == 2
+	c.stop()
 }
 
 fn test_zstd_stream_connections_decode_every_message() {
