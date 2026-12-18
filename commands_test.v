@@ -535,6 +535,20 @@ fn test_upload_puts_each_scope() ! {
 	assert last.body.contains('"name":"kick"') && last.body.contains('"name":"local"')
 }
 
+@[EntryPoint(name: 'launch', description: 'Opens the activity')]
+struct Launch {}
+
+fn test_the_entry_point_is_only_uploaded_globally() ! {
+	mut c, rec := recording_client()
+	c.commands.add(Kick{})
+	c.commands.add(Launch{})
+	c.upload_commands(guild_id: discord.Snowflake{9})!
+	assert rec.requests.last().body.contains('"name":"kick"')
+	assert !rec.requests.last().body.contains('"name":"launch"')
+	c.upload_commands()!
+	assert rec.requests.last().body.contains('"name":"launch"')
+}
+
 fn test_context_methods_use_the_interaction_webhook() ! {
 	mut c, rec := recording_client()
 	mut ctx := &CommandContext{

@@ -124,6 +124,98 @@ fn test_routes_that_share_a_bucket_wait_for_each_other() {
 	assert mock.times[2] - mock.times[1] >= 150 * time.millisecond
 }
 
+// SlowTransport takes 100 ms per request and counts how many are in flight at once.
+@[heap]
+struct SlowTransport {
+mut:
+	mu   &sync.Mutex = sync.new_mutex()
+	now  int
+	peak int
+}
+
+fn (mut t SlowTransport) send(_ HttpRequest) !HttpResponse {
+	t.mu.lock()
+	t.now++
+	t.peak = if t.now > t.peak { t.now } else { t.peak }
+	t.mu.unlock()
+	time.sleep(100 * time.millisecond)
+	t.mu.lock()
+	t.now--
+	t.mu.unlock()
+	return HttpResponse{
+		status:  200
+		headers: {
+			'x-ratelimit-bucket':      'hook'
+			'x-ratelimit-remaining':   '4'
+			'x-ratelimit-reset-after': '0.05'
+		}
+		body:    '{}'
+	}
+}
+
+fn peak_of(paths []string) int {
+	mut slow := &SlowTransport{}
+	mut rc := &Rest{
+		transport: slow
+	}
+	// The first round teaches the limiter that these routes share a bucket name.
+	for _ in 0 .. 2 {
+		mut threads := []thread{}
+		for path in paths {
+			threads << spawn fn [mut rc, path] () {
+				rc.request(.patch, path, body: '{}') or {}
+			}()
+		}
+		threads.wait()
+	}
+	return slow.peak
+}
+
+fn test_answers_to_different_interactions_do_not_wait_for_each_other() {
+	// Discord limits a webhook by its ID and token, and each interaction has its own token.
+	assert peak_of([]string{len: 6, init: '/webhooks/1/token${index}/messages/@original'}) > 1
+	assert peak_of([]string{len: 6, init: '/webhooks/1/same/messages/@original'}) == 1
+}
+
+fn test_idle_buckets_are_dropped() {
+	mut rc, mock := mock_rest([]Scripted{len: 100, init: Scripted{
+		headers: {
+			'x-ratelimit-bucket':      'hook'
+			'x-ratelimit-remaining':   '4'
+			'x-ratelimit-reset-after': '0.02'
+		}
+	}})
+	for i in 0 .. 50 {
+		rc.request(.post, '/interactions/${i}/token${i}/callback', body: '{}') or { panic(err) }
+		rc.request(.patch, '/webhooks/1/token${i}/messages/@original', body: '{}') or { panic(err) }
+	}
+	mut l := rc.limiter
+	assert l.buckets.len >= 100
+	time.sleep(40 * time.millisecond)
+	l.swept_at = time.Time{}
+	rc.request(.get, '/gateway') or { panic(err) }
+	assert l.buckets.len == 1, 'idle buckets stay: ${l.buckets.len}'
+	assert l.aliases.len == 0, 'idle aliases stay: ${l.aliases.len}'
+	assert mock.requests.len == 101
+}
+
+fn test_a_bucket_that_still_waits_is_kept() {
+	empty := {
+		'x-ratelimit-bucket':      'abc'
+		'x-ratelimit-remaining':   '0'
+		'x-ratelimit-reset-after': '0.2'
+	}
+	mut rc, mock := mock_rest([Scripted{
+		headers: empty
+	}, Scripted{}, Scripted{}])
+	rc.request(.get, '/channels/1/messages') or { panic(err) }
+	mut l := rc.limiter
+	l.swept_at = time.Time{}
+	rc.request(.get, '/gateway') or { panic(err) }
+	rc.request(.get, '/channels/1/messages') or { panic(err) }
+	assert mock.times[2] - mock.times[0] >= 190 * time.millisecond
+}
+
 fn test_502_and_503_are_retried_three_times() {
 	mut rc, mock := mock_rest([Scripted{
 		status: 502
@@ -183,7 +275,8 @@ fn test_files_go_as_multipart_with_the_audit_reason() {
 fn test_route_keys_keep_the_major_parameter() {
 	assert route_key(.get, '/channels/123/messages/456').ends_with(' /channels/123/messages/:id')
 	assert route_key(.put, '/channels/1/messages/2/reactions/%F0%9F%91%8D/@me').ends_with(' /channels/1/messages/:id/reactions/:reaction')
-	assert route_key(.post, '/interactions/9/abc/callback').ends_with(' /interactions/9/:token/callback')
+	assert route_key(.post, '/interactions/9/abc/callback').ends_with(' /interactions/9/abc/callback')
+	assert route_key(.patch, '/webhooks/7/tok/messages/123').ends_with(' /webhooks/7/tok/messages/:id')
 	assert major_param('/webhooks/7/tok/messages/1') == '7/tok'
 	assert major_param('/users/@me') == 'global'
 }

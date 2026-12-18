@@ -197,7 +197,8 @@ reject them (its error goes to `on_options_error`) or fill other fields, as `Tim
 1. The bot's permissions (`@[BotPerms]`).
 2. For prefix commands, the member's permissions (`@[Perms]`). Discord checks them for slash
    commands, after the server's own command permissions.
-3. `on_before_options`, then the options, then `check_options`.
+3. `on_before_options`, then the options, then `check_options`. A prefix command reads its
+   arguments here, so `on_before_options` does not see them yet.
 4. `on_before_guards`, then the global guards, the groups' guards and the command's own guards.
    See [guards.md](guards.md).
 5. `run`, then `on_after_run(mut ctx, failure ?IError)`, with the error of `run` if there was one.
@@ -251,7 +252,7 @@ An application has one entry point command.
 
 - Without options, global commands go everywhere and `@[Guilds]` commands to their servers.
 - `guild_id: id` uploads every command to that server, where changes apply at once: use it while
-  developing.
+  developing. The entry point command stays out: Discord only has it globally.
 - `cache_path: '.veyfert/commands.json'` remembers what was uploaded and skips identical
   uploads.
 

@@ -91,30 +91,44 @@ fn (mut c Client) run_prefix(raw string) {
 	}
 	invoker := c.commands.invokers['1:${path}'] or { return }
 	mut ctx := &CommandContext{
-		interaction: c.message_interaction(msg, entry.json.name, []discord.InteractionOption{},
-			discord.Resolved{})
+		interaction: c.message_interaction(msg, entry.json.name)
 		message:     msg
 		client:      c
 		path:        path
-	}
-	options, resolved := c.prefix_options(schema, args, msg) or {
-		invoker.options_failed(mut ctx, err)
-		return
-	}
-	ctx = &CommandContext{
-		interaction: c.message_interaction(msg, entry.json.name, options, resolved)
-		message:     msg
-		client:      c
-		path:        path
+		prefix_args: PrefixArgs{schema, args}
 	}
 	started := time.now()
-	invoker.invoke(mut ctx, options)
+	invoker.invoke(mut ctx, []discord.InteractionOption{})
 	c.commands.notify(ctx, started)
+}
+
+struct PrefixArgs {
+	schema []OptionJson
+	args   []string
+}
+
+// read_options returns the options of the command: those of the interaction, or the arguments
+// of a prefix command. Those are read only here, once every check before the options passed,
+// because turning an ID into a user or a channel may take requests.
+fn (mut ctx CommandContext) read_options(given []discord.InteractionOption) ![]discord.InteractionOption {
+	line := ctx.prefix_args or { return given }
+	msg := ctx.message or { return given }
+	options, resolved := ctx.client.prefix_options(line.schema, line.args, msg)!
+	ctx.interaction = discord.Interaction{
+		...ctx.interaction
+		data: discord.InteractionData{
+			name:     ctx.path.all_before(' ')
+			kind:     1
+			options:  options
+			resolved: resolved
+		}
+	}
+	return options
 }
 
 // message_interaction stands in for the interaction a prefix command lacks, with the
 // permissions the cache can work out.
-fn (mut c Client) message_interaction(msg discord.Message, name string, options []discord.InteractionOption, resolved discord.Resolved) discord.Interaction {
+fn (mut c Client) message_interaction(msg discord.Message, name string) discord.Interaction {
 	c.mu.lock()
 	me := c.user
 	c.mu.unlock()
@@ -141,10 +155,8 @@ fn (mut c Client) message_interaction(msg discord.Message, name string, options 
 		id:              msg.id
 		kind:            2
 		data:            discord.InteractionData{
-			name:     name
-			kind:     1
-			options:  options
-			resolved: resolved
+			name: name
+			kind: 1
 		}
 		guild_id:        msg.guild_id
 		channel_id:      msg.channel_id

@@ -129,7 +129,10 @@ mut:
 	mu        &sync.Mutex = sync.new_mutex()
 	remaining int         = 1
 	reset_at  time.Time
+	users     int // the requests that hold it; guarded by the limiter's mutex
 }
+
+const sweep_interval = time.minute
 
 // Limiter keeps requests within Discord's limits: one bucket per route until Discord names
 // the shared bucket in `x-ratelimit-bucket`, a global budget per token, and a global block
@@ -140,6 +143,7 @@ mut:
 	mu           &sync.Mutex = sync.new_mutex()
 	buckets      map[string]&Bucket
 	aliases      map[string]string
+	swept_at     time.Time
 	global_until time.Time
 	global       &ratelimit.TokenBucket = ratelimit.new_token_bucket(rate_per_sec: 50.0, burst: 50)
 }
@@ -177,42 +181,11 @@ pub fn (mut r Rest) drop_observers(from int, to int) {
 // request sends a request within the rate limits and returns the response body, '' for 204.
 // It waits out 429s and retries 502 and 503 three times.
 pub fn (mut r Rest) request(method http.Method, path string, opts RequestOptions) !string {
-	route := route_key(method, path)
-	exempt := path.starts_with('/interactions/') // interactions skip the global limit
 	mut attempt := 0
 	for {
 		attempt++
-		mut bucket := r.limiter.bucket(route)
-		bucket.mu.lock()
-		bucket.wait_turn()
-		if !exempt {
-			r.limiter.wait_global()
-		}
-		started := time.now()
-		resp := r.send_once(method, path, opts) or {
-			bucket.mu.unlock()
-			r.notify(method, path, 0, attempt, started)
-			return err
-		}
-		bucket.update(resp)
-		// A route that joins a bucket Discord already named feeds its headers to that bucket.
-		learned := r.limiter.learn(route, path, resp)
-		bucket.mu.unlock()
-		if mut shared_bucket := learned {
-			if voidptr(shared_bucket) != voidptr(bucket) {
-				shared_bucket.mu.lock()
-				shared_bucket.update(resp)
-				shared_bucket.mu.unlock()
-			}
-		}
-		r.notify(method, path, resp.status, attempt, started)
+		resp := r.take_turn(method, path, opts, attempt)!
 		if resp.status == 429 && attempt < 5 {
-			wait := retry_after(resp)
-			if resp.headers['x-ratelimit-global'] == 'true' {
-				r.limiter.block_global(wait)
-			} else {
-				bucket.block(wait)
-			}
 			continue
 		}
 		if resp.status in [502, 503] && attempt < 4 {
@@ -233,6 +206,47 @@ pub fn (mut r Rest) request(method http.Method, path string, opts RequestOptions
 		return resp.body
 	}
 	return error('unreachable')
+}
+
+// take_turn sends one attempt once its bucket and the global limit let it through, and keeps
+// what the response says about the limits, so the attempt after a 429 waits.
+fn (mut r Rest) take_turn(method http.Method, path string, opts RequestOptions, attempt int) !HttpResponse {
+	route := route_key(method, path)
+	mut bucket := r.limiter.acquire(route)
+	defer {
+		r.limiter.release(mut bucket)
+	}
+	bucket.mu.lock()
+	bucket.wait_turn()
+	if !path.starts_with('/interactions/') { // interactions skip the global limit
+		r.limiter.wait_global()
+	}
+	started := time.now()
+	resp := r.send_once(method, path, opts) or {
+		bucket.mu.unlock()
+		r.notify(method, path, 0, attempt, started)
+		return err
+	}
+	bucket.update(resp)
+	// A route that joins a bucket Discord already named feeds its headers to that bucket.
+	joined := r.limiter.learn(route, path, resp, bucket)
+	bucket.mu.unlock()
+	if mut shared_bucket := joined {
+		shared_bucket.mu.lock()
+		shared_bucket.update(resp)
+		shared_bucket.mu.unlock()
+		r.limiter.release(mut shared_bucket)
+	}
+	r.notify(method, path, resp.status, attempt, started)
+	if resp.status == 429 {
+		wait := retry_after(resp)
+		if resp.headers['x-ratelimit-global'] == 'true' {
+			r.limiter.block_global(wait)
+		} else {
+			bucket.block(wait)
+		}
+	}
+	return resp
 }
 
 // get decodes a GET response into T.
@@ -287,24 +301,50 @@ fn (r &Rest) notify(method http.Method, path string, status int, attempt int, st
 	}
 }
 
-// bucket returns the bucket a route uses, following what Discord taught about shared buckets.
-fn (mut l Limiter) bucket(route string) &Bucket {
+// acquire returns the bucket a route uses, following what Discord taught about shared buckets.
+// `release` gives it back.
+fn (mut l Limiter) acquire(route string) &Bucket {
 	l.mu.lock()
 	defer {
 		l.mu.unlock()
 	}
-	key := l.aliases[route] or { route }
-	if b := l.buckets[key] {
-		return b
+	now := time.now()
+	if now - l.swept_at > sweep_interval {
+		l.sweep(now)
 	}
-	b := &Bucket{}
+	key := l.aliases[route] or { route }
+	mut b := l.buckets[key] or { &Bucket{} }
 	l.buckets[key] = b
+	b.users++
 	return b
 }
 
+fn (mut l Limiter) release(mut b Bucket) {
+	l.mu.lock()
+	b.users--
+	l.mu.unlock()
+}
+
+// sweep drops the buckets nobody uses whose limit has reset: a new one starts the same. Each
+// interaction has routes of its own, so they would pile up. It runs with the limiter locked.
+fn (mut l Limiter) sweep(now time.Time) {
+	l.swept_at = now
+	for key in l.buckets.keys() {
+		b := l.buckets[key] or { continue }
+		if b.users == 0 && b.reset_at <= now {
+			l.buckets.delete(key)
+		}
+	}
+	for route in l.aliases.keys() {
+		if l.aliases[route] !in l.buckets {
+			l.aliases.delete(route)
+		}
+	}
+}
+
 // learn maps a route to the bucket Discord named, shared by every route with that hash and
-// the same major parameter, and returns that bucket; none when Discord named none.
-fn (mut l Limiter) learn(route string, path string, resp HttpResponse) ?&Bucket {
+// the same major parameter. It returns that bucket, to release, when the request held another.
+fn (mut l Limiter) learn(route string, path string, resp HttpResponse, held &Bucket) ?&Bucket {
 	hash := resp.headers['x-ratelimit-bucket'] or { return none }
 	key := '${hash}:${major_param(path)}'
 	l.mu.lock()
@@ -312,10 +352,15 @@ fn (mut l Limiter) learn(route string, path string, resp HttpResponse) ?&Bucket 
 		l.mu.unlock()
 	}
 	l.aliases[route] = key
-	if key !in l.buckets {
-		l.buckets[key] = l.buckets[route] or { &Bucket{} }
+	mut named := l.buckets[key] or {
+		l.buckets[key] = held
+		return none
 	}
-	return l.buckets[key] or { return none }
+	if voidptr(named) == voidptr(held) {
+		return none
+	}
+	named.users++
+	return named
 }
 
 fn (mut l Limiter) wait_global() {
@@ -382,7 +427,8 @@ fn retry_after(resp HttpResponse) time.Duration {
 }
 
 // route_key names the limit a request falls under before Discord names its bucket: the
-// method and the path, with IDs other than the major parameter replaced.
+// method and the path, with IDs other than the major parameter replaced. A webhook's major
+// parameter is its ID with its token, so the answers to one interaction do not hold up another's.
 fn route_key(method http.Method, path string) string {
 	parts := path.trim_left('/').split('/')
 	mut out := []string{cap: parts.len}
@@ -390,7 +436,7 @@ fn route_key(method http.Method, path string) string {
 		if i == 1 && parts[0] in ['channels', 'guilds', 'webhooks', 'interactions'] {
 			out << part // the major parameter
 		} else if i == 2 && parts[0] in ['webhooks', 'interactions'] {
-			out << ':token'
+			out << part // its token
 		} else if i > 0 && parts[i - 1] == 'reactions' {
 			out << ':reaction'
 			break // every reaction route of a message shares a limit

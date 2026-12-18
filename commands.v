@@ -270,7 +270,6 @@ mut:
 interface Invoker {
 	invoke(mut ctx CommandContext, options []discord.InteractionOption)
 	complete(mut ctx AutocompleteContext) !
-	options_failed(mut ctx CommandContext, failure IError)
 }
 
 // add registers a command: a slash command with @[Declare], a context menu with @[UserMenu] or
@@ -331,6 +330,9 @@ pub fn (mut r Commands) add[T](proto T) {
 		panic('veyfert: ${T.name} needs @[veyfert.Declare(...)], @[veyfert.EntryPoint(...)], @[veyfert.UserMenu(...)] or @[veyfert.MessageMenu(...)]')
 	}
 	if cmd.kind == 4 {
+		if guilds.len > 0 {
+			panic('veyfert: the entry point command ${T.name} is global; it cannot have @[veyfert.Guilds]')
+		}
 		if r.entries.any(it.json.kind == 4) {
 			panic('veyfert: an app has one entry point command, and ${T.name} would be a second one')
 		}
@@ -653,7 +655,11 @@ fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOpti
 	if !hook_before(cmd, mut ctx, 'on_before_options') {
 		return
 	}
-	fill_options(mut cmd, options, ctx.resolved()) or {
+	given := ctx.read_options(options) or {
+		hook_options_error(cmd, mut ctx, err)
+		return
+	}
+	fill_options(mut cmd, given, ctx.resolved()) or {
 		hook_options_error(cmd, mut ctx, err)
 		return
 	}
@@ -702,10 +708,6 @@ fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOpti
 			hook_after_run(cmd, mut ctx, none)
 		}
 	}
-}
-
-fn (b Bound[T]) options_failed(mut ctx CommandContext, failure IError) {
-	hook_options_error(b.proto, mut ctx, failure)
 }
 
 fn (b Bound[T]) complete(mut ctx AutocompleteContext) ! {

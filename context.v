@@ -7,12 +7,13 @@ import veyfert.discord
 @[heap]
 pub struct InteractionContext {
 pub:
-	interaction discord.Interaction
 	// message is the message that ran a prefix command. Then `interaction` is built from it,
 	// and answers are messages in its channel: replies, edits and deletes.
 	message ?discord.Message
 pub mut:
-	client &Client = unsafe { nil }
+	// interaction is as Discord sent it. A prefix command's gets its options once they are read.
+	interaction discord.Interaction
+	client      &Client = unsafe { nil }
 mut:
 	replied  bool
 	deferred bool
@@ -28,8 +29,9 @@ pub struct CommandContext {
 pub:
 	path string // the command path, such as 'config mod ban'
 mut:
-	outcome string // for command observers; '' while it goes well
-	failure string
+	outcome     string // for command observers; '' while it goes well
+	failure     string
+	prefix_args ?PrefixArgs // the arguments of a prefix command, until its options are read
 }
 
 // MessageOptions is the content of a message: an interaction answer, a followup or an edit.

@@ -72,5 +72,20 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   and `message_menu` build the two payloads that were missing.
 - `ClientOptions.resume_through_gateway_url` makes resumes connect to `gateway_url`, such as a
   proxy or TLS terminator, instead of READY's `resume_gateway_url` (#3).
+- Prefix commands check the permissions before they read their arguments, which may take requests.
+  `on_before_options` therefore runs before a prefix command's arguments are known, and command
+  observers also hear of the prefix commands whose arguments were wrong.
+- `@[Guilds]` on an entry point command panics at registration: Discord only has it globally.
 - `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
   run it, and `c.shard_total()` is the bot's shard count (#2).
+
+### Fixes
+
+- Edits and followups of different interactions no longer wait for each other: the rate limiter
+  counted them as one webhook, though Discord limits each interaction's token apart.
+- The rate limiter drops the buckets nobody uses; it kept two per interaction for as long as the
+  bot ran.
+- `upload_commands(guild_id:)` leaves the entry point command out, which Discord rejects there.
+- A shard's latency is no longer 0 on Windows when the acknowledgement takes less than 1 ms.
+- `Channel.permissions`, in resolved channels, are those of the user who ran the command; the new
+  `app_permissions` are the bot's.

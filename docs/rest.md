@@ -122,7 +122,9 @@ bot.rest.request(.post, '/channels/${channel_id}/messages',
 
 Requests follow Discord's rate limits by themselves:
 
-- Routes share buckets as Discord says in its headers, and wait when a bucket is empty.
+- Routes share buckets as Discord says in its headers, and wait when a bucket is empty. The
+  requests of one bucket go out one at a time; the answers to different interactions have a
+  bucket each, so they do not wait for each other.
 - The global limit of 50 requests a second is respected; interaction answers do not count.
 - A 429 waits for `retry_after` and tries again; a global 429 pauses every request.
 - 502 and 503 are retried three times.

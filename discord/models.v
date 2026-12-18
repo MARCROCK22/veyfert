@@ -294,7 +294,8 @@ pub:
 	message_count         ?int
 	member_count          ?int
 	status                ?string // a voice channel's status line
-	permissions           ?string // in interactions: the bot's permissions there
+	permissions           ?string // in interactions: the permissions there of the user who ran it
+	app_permissions       ?string // in interactions: the bot's permissions there
 	flags                 int
 }
 

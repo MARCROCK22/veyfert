@@ -161,6 +161,35 @@ fn test_guards_see_permissions_from_the_cache() {
 	assert sent(rec) == 'done'
 }
 
+@[BotPerms('kick_members')]
+@[Declare(name: 'fetches', description: 'Takes a user the bot has to fetch')]
+@[Perms('ban_members')]
+struct Fetches {
+mut:
+	user discord.User @[Desc: 'Who']
+	days ?int         @[Desc: 'Days']
+}
+
+fn (f Fetches) run(mut ctx CommandContext) ! {
+	ctx.write(content: 'ran for ${f.user.id}')!
+}
+
+fn test_permissions_are_checked_before_the_arguments() {
+	mut c, rec := prefix_client()
+	c.commands.add(Fetches{})
+	// User 12 is in no mention and not in the cache: reading the option takes a request.
+	c.run_prefix(said('!fetches 12', ''))
+	assert rec.requests.len == 1, rec.requests.map(it.url).str()
+	assert sent(rec) == 'You need these permissions here: ban_members.'
+	c.run_prefix(said('!fetches nobody', ''))
+	assert sent(rec) == 'You need these permissions here: ban_members.'
+	c.run_prefix(said('!fetches nobody', '"31"'))
+	assert sent(rec) == 'Invalid options: `user` needs a mention or an ID.'
+	c.run_prefix(said('!fetches 12', '"31"'))
+	assert rec.requests.any(it.url.ends_with('/users/12'))
+	assert sent(rec).starts_with('ran for ')
+}
+
 fn test_ignored_commands_stay_out_of_their_mode() {
 	mut c, rec := prefix_client()
 	c.commands.add(Hidden{})

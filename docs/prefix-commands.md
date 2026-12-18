@@ -89,7 +89,8 @@ that ran the command; it is `none` for slash commands.
 For slash commands, Discord checks `@[Perms]`. For prefix commands nobody else does, so veyfert
 checks the author's permissions, and the command's `on_permissions_fail(mut ctx, missing) !` (or
 `bot.commands.defaults.on_permissions_fail`) answers when some are missing. `@[Guilds]` and
-`@[Contexts]` apply too.
+`@[Contexts]` apply too. The arguments are read after these checks, so a member who may not run
+the command does not make the bot look up the users and channels they mention.
 
 ## Slash only, prefix only
 

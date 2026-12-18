@@ -249,7 +249,7 @@ fn (mut c Client) route_interaction(i discord.Interaction, inline &InlineReply) 
 @[params]
 pub struct UploadOptions {
 pub:
-	guild_id   ?discord.Snowflake // uploads every command to this test guild, where changes apply at once
+	guild_id   ?discord.Snowflake // uploads every command but the entry point to this test guild, where changes apply at once
 	cache_path string             // when set, skips the upload if these commands were already uploaded
 }
 
@@ -261,7 +261,8 @@ pub fn (mut c Client) upload_commands(opts UploadOptions) ! {
 	app := c.rest.get[discord.Application]('/oauth2/applications/@me')!
 	mut scopes := map[string][]CommandJson{}
 	if guild_id := opts.guild_id {
-		scopes['/applications/${app.id}/guilds/${guild_id}/commands'] = c.commands.entries.filter(it.slash).map(it.json)
+		scopes['/applications/${app.id}/guilds/${guild_id}/commands'] = c.commands.entries.filter(it.slash
+			&& it.json.kind != 4).map(it.json) // the entry point command can only be global
 	} else {
 		scopes['/applications/${app.id}/commands'] = []CommandJson{}
 		for e in c.commands.entries.filter(it.slash) {
