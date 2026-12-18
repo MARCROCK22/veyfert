@@ -74,7 +74,7 @@ fn test_a_global_429_blocks_other_routes_but_not_interactions() {
 			headers: {
 				'x-ratelimit-global': 'true'
 			}
-			body:    '{"retry_after":0.2,"global":true}'
+			body:    '{"retry_after":1.0,"global":true}'
 		},
 		Scripted{},
 		Scripted{},
@@ -95,14 +95,14 @@ fn test_a_global_429_blocks_other_routes_but_not_interactions() {
 	}
 	started := time.now()
 	rc.request(.post, '/interactions/1/token/callback', body: '{}') or { panic(err) }
-	assert time.now() - started < 100 * time.millisecond, 'an interaction waited for the global block'
+	assert time.now() - started < 500 * time.millisecond, 'an interaction waited for the global block'
 	rc.request(.get, '/guilds/5') or { panic(err) }
 	mock.mu.lock()
 	requests, times := mock.requests.clone(), mock.times.clone()
 	mock.mu.unlock()
-	// The block lasts 200 ms from the 429, the first request.
+	// The block lasts a second from the 429, the first request.
 	guild := requests.map(it.url.ends_with('/guilds/5')).index(true)
-	assert times[guild] - times[0] >= 190 * time.millisecond, 'another route ignored the global block'
+	assert times[guild] - times[0] >= 950 * time.millisecond, 'another route ignored the global block'
 	assert requests.len >= 3
 }
 

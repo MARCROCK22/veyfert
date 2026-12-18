@@ -197,9 +197,10 @@ fn (mut fg FakeGateway) release_resumed() {
 	fg.dispatch(mut conn, 'RESUMED', '{}') or {}
 }
 
+// wait_until counts its looks, not the clock: a CI machine that freezes for seconds would pass
+// any deadline before the other threads had a chance to run.
 fn wait_until(cond fn () bool, timeout time.Duration) bool {
-	deadline := time.now().add(timeout)
-	for time.now() < deadline {
+	for _ in 0 .. timeout / (20 * time.millisecond) {
 		if cond() {
 			return true
 		}

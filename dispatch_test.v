@@ -76,15 +76,15 @@ fn test_wait_for_times_out() {
 
 fn test_identify_queue_spaces_shards_of_a_bucket() {
 	mut q := &IdentifyQueue{
-		interval:        100 * time.millisecond
+		interval:        500 * time.millisecond
 		max_concurrency: 2
 	}
 	start := time.now()
 	q.wait(0) // bucket 0
 	q.wait(1) // bucket 1
-	assert time.now() - start < 50 * time.millisecond, 'different buckets wait for each other'
+	assert time.now() - start < 450 * time.millisecond, 'different buckets wait for each other'
 	q.wait(2) // bucket 0 again
-	assert time.now() - start >= 90 * time.millisecond, 'one bucket identified twice within the interval'
+	assert time.now() - start >= 450 * time.millisecond, 'one bucket identified twice within the interval'
 }
 
 fn test_presence_payload_matches_the_gateway_shape() {

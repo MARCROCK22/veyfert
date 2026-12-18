@@ -33,9 +33,13 @@ fn test_the_scheduler_repeats_until_teardown() ! {
 		ticks.add()
 	})
 	c.install(mut jobs)!
-	// Wait for two runs rather than a fixed time: -race slows every thread down.
-	deadline := time.now().add(5 * time.second)
-	for ticks.count() < 2 && time.now() < deadline {
+	// Wait for two runs rather than a fixed time: -race slows every thread down. Count the
+	// looks, not the clock: a CI machine that freezes for seconds would pass any deadline
+	// before the job had a chance to run.
+	for _ in 0 .. 500 {
+		if ticks.count() >= 2 {
+			break
+		}
 		time.sleep(10 * time.millisecond)
 	}
 	assert ticks.count() >= 2
