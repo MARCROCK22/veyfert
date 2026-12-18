@@ -196,12 +196,14 @@ pub fn (mut r Rest) request(method http.Method, path string, opts RequestOptions
 		}
 		bucket.update(resp)
 		// A route that joins a bucket Discord already named feeds its headers to that bucket.
-		mut shared_bucket := r.limiter.learn(route, path, resp)
+		learned := r.limiter.learn(route, path, resp)
 		bucket.mu.unlock()
-		if !isnil(shared_bucket) && voidptr(shared_bucket) != voidptr(bucket) {
-			shared_bucket.mu.lock()
-			shared_bucket.update(resp)
-			shared_bucket.mu.unlock()
+		if mut shared_bucket := learned {
+			if voidptr(shared_bucket) != voidptr(bucket) {
+				shared_bucket.mu.lock()
+				shared_bucket.update(resp)
+				shared_bucket.mu.unlock()
+			}
 		}
 		r.notify(method, path, resp.status, attempt, started)
 		if resp.status == 429 && attempt < 5 {
@@ -301,9 +303,9 @@ fn (mut l Limiter) bucket(route string) &Bucket {
 }
 
 // learn maps a route to the bucket Discord named, shared by every route with that hash and
-// the same major parameter, and returns that bucket; nil when Discord named none.
-fn (mut l Limiter) learn(route string, path string, resp HttpResponse) &Bucket {
-	hash := resp.headers['x-ratelimit-bucket'] or { return unsafe { nil } }
+// the same major parameter, and returns that bucket; none when Discord named none.
+fn (mut l Limiter) learn(route string, path string, resp HttpResponse) ?&Bucket {
+	hash := resp.headers['x-ratelimit-bucket'] or { return none }
 	key := '${hash}:${major_param(path)}'
 	l.mu.lock()
 	defer {
@@ -313,7 +315,7 @@ fn (mut l Limiter) learn(route string, path string, resp HttpResponse) &Bucket {
 	if key !in l.buckets {
 		l.buckets[key] = l.buckets[route] or { &Bucket{} }
 	}
-	return l.buckets[key] or { unsafe { nil } }
+	return l.buckets[key] or { return none }
 }
 
 fn (mut l Limiter) wait_global() {

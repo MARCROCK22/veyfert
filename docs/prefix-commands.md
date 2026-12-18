@@ -12,13 +12,13 @@ import veyfert.discord
 @[veyfert.Aliases('b')]
 @[veyfert.Declare(name: 'ban', description: 'Bans a member')]
 @[veyfert.Perms('ban_members')]
-struct Ban {
+struct BanMember {
 mut:
 	who    discord.User @[veyfert.Desc: 'Who']
 	reason ?string      @[veyfert.Desc: 'Why']
 }
 
-fn (b Ban) run(mut ctx veyfert.CommandContext) ! {
+fn (b BanMember) run(mut ctx veyfert.CommandContext) ! {
 	ctx.write(content: 'Banned ${b.who.username}: ${b.reason or { 'no reason' }}')!
 }
 
@@ -40,7 +40,7 @@ fn main() {
 		intents:  .guilds | .guild_messages | .message_content
 		prefixes: ['!', '?']
 	)
-	bot.commands.add(Ban{})
+	bot.commands.add(BanMember{})
 	bot.commands.add(Say{})
 	bot.run()!
 }

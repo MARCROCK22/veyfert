@@ -11,13 +11,13 @@ import veyfert.discord
 import veyfert.formatter
 
 @[veyfert.Declare(name: 'event', description: 'Announces an event')]
-struct Event {
+struct Announce {
 mut:
 	name  string @[veyfert.Desc: 'What']
 	hours int    @[veyfert.Desc: 'In how many hours'; veyfert.Max: 72; veyfert.Min: 1]
 }
 
-fn (e Event) run(mut ctx veyfert.CommandContext) ! {
+fn (e Announce) run(mut ctx veyfert.CommandContext) ! {
 	at := time.now().add(time.Duration(e.hours) * time.hour)
 	text := [
 		formatter.header(e.name, 2),
@@ -31,7 +31,7 @@ fn (e Event) run(mut ctx veyfert.CommandContext) ! {
 
 fn main() {
 	mut bot := veyfert.new_client(token: os.getenv('DISCORD_TOKEN'))
-	bot.commands.add(Event{})
+	bot.commands.add(Announce{})
 	app_id := discord.Snowflake.parse(os.getenv('APPLICATION_ID')) or { discord.Snowflake{} }
 	println('Invite: ${formatter.oauth2_url(app_id, permissions: .send_messages | .embed_links)}')
 	bot.upload_commands()!

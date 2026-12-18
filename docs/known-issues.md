@@ -4,8 +4,17 @@ veyfert works around these issues of V and its standard library. Each has an iss
 note on why it has none yet; [PLAN.md](PLAN.md#7-risks-and-v-gaps-found) has the evidence and the
 details.
 
+V's master has fixed every reported issue below except #34962 and #31772, but V 0.5.3 does not have
+the fixes, so the workarounds stay until a release does.
+
 ## The compiler
 
+- With V 0.5.3 and later, a command, component or modal struct of your bot that shares its name with
+  a struct of veyfert compiles, and then panics when it runs, with a message such as
+  `interface method veyfert__Invoker.invoke not implemented`
+  ([vlang/v#34962](https://github.com/vlang/v/issues/34962)). Names such as `Ban`, `Role`, `User`,
+  `Poll` or `Event` are affected; call the struct `BanUser` or `PollCommand`. The command's name in
+  Discord does not change.
 - `v fmt` flattens field attributes that take several arguments
   ([vlang/v#32875](https://github.com/vlang/v/issues/32875)), so field attributes take one value
   each: `@[veyfert.Min: 1]`, never `@[Range(min: 1, max: 10)]`.

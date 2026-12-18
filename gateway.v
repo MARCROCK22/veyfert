@@ -27,7 +27,8 @@ struct GatewayEnvelope {
 	d  string @[raw]
 }
 
-struct Hello {
+// HelloPayload is not called Hello, which would break a bot's `struct Hello` (vlang/v#34962).
+struct HelloPayload {
 	heartbeat_interval int
 }
 
@@ -107,7 +108,7 @@ mut:
 	got_hello      bool
 	ready          bool
 	acked          bool
-	sent_at        time.Time
+	sent_at        u64 // time.sys_mono_now(): on Windows, time.now() moves in steps of 1 ms
 	latency        time.Duration
 	close_code     int
 	close_reason   string
@@ -279,7 +280,7 @@ fn (mut s Shard) handle(generation int, msg &websocket.Message) ! {
 			s.drop(generation, 'invalid session')
 		}
 		10 { // HELLO
-			hello := json2.decode[Hello](env.d)!
+			hello := json2.decode[HelloPayload](env.d)!
 			s.mu.lock()
 			s.got_hello = true
 			resuming := s.resuming
@@ -294,7 +295,7 @@ fn (mut s Shard) handle(generation int, msg &websocket.Message) ! {
 		11 { // HEARTBEAT_ACK
 			s.mu.lock()
 			s.acked = true
-			s.latency = time.now() - s.sent_at
+			s.latency = time.Duration(time.sys_mono_now() - s.sent_at)
 			s.mu.unlock()
 		}
 		else {}
@@ -474,7 +475,7 @@ fn (mut s Shard) beat(generation int) ! {
 	s.mu.lock()
 	seq := s.seq
 	s.acked = false
-	s.sent_at = time.now()
+	s.sent_at = time.sys_mono_now()
 	s.mu.unlock()
 	d := if seq >= 0 { seq.str() } else { 'null' }
 	s.write(generation, '{"op":1,"d":${d}}')!

@@ -104,14 +104,14 @@ fn audit(ctx veyfert.CommandContext, reason string) string {
 @[veyfert.Contexts('guild')]
 @[veyfert.Declare(name: 'ban', description: 'Bans a user, also one who is not in the server')]
 @[veyfert.Perms('ban_members')]
-struct Ban {
+struct BanUser {
 mut:
 	user   discord.User @[veyfert.Desc: 'Who to ban']
 	reason ?string      @[veyfert.Desc: 'Why; they get it by DM'; veyfert.MaxLength: 400]
 	days   ?int         @[veyfert.Desc: 'Delete their messages of the last days'; veyfert.Max: 7; veyfert.Min: 0]
 }
 
-fn (b Ban) run(mut ctx veyfert.CommandContext) ! {
+fn (b BanUser) run(mut ctx veyfert.CommandContext) ! {
 	guild_id := ctx.guild_id() or { return }
 	reason := b.reason or { 'No reason given' }
 	// A member must be below the author and the bot; a user who is not in the server has no roles.
@@ -435,7 +435,7 @@ fn main() {
 		prefixes: ['!']
 	)
 	warnings := &Warnings{}
-	bot.commands.add(Ban{})
+	bot.commands.add(BanUser{})
 	bot.commands.add(Unban{})
 	bot.commands.add(Kick{})
 	bot.commands.add(Timeout{})
