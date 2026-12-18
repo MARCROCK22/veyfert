@@ -6,6 +6,7 @@ module server
 import crypto.ed25519
 import encoding.hex
 import net
+import net.http
 import sync.stdatomic
 import time
 import veyfert
@@ -166,12 +167,6 @@ fn read_request(mut conn net.TcpConn) !Request {
 }
 
 fn write_response(mut conn net.TcpConn, status int, content_type string, body string) {
-	reason := match status {
-		200 { 'OK' }
-		400 { 'Bad Request' }
-		401 { 'Unauthorized' }
-		404 { 'Not Found' }
-		else { 'Error' }
-	}
+	reason := http.status_from_int(status).str()
 	conn.write_string('HTTP/1.1 ${status} ${reason}\r\nContent-Type: ${content_type}\r\nContent-Length: ${body.len}\r\nConnection: close\r\n\r\n${body}') or {}
 }

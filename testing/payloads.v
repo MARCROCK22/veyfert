@@ -25,20 +25,20 @@ fn (f From) user() string {
 
 // interaction wraps `body`, the interaction's data and, for components, its message, with the
 // place, the member and the permissions of `from`.
-fn interaction(id int, kind int, body string, from From) string {
-	return '{"id":"${id}","application_id":"1","type":${kind},"token":"token","guild_id":"30","channel_id":"300","member":{"user":${from.user()},"roles":${json2.encode(from.roles)},"permissions":"${from.member_permissions.wire()}"},"app_permissions":"${from.bot_permissions.wire()}","locale":"en-US",${body}}'
+fn interaction(id int, kind discord.InteractionType, body string, from From) string {
+	return '{"id":"${id}","application_id":"1","type":${int(kind)},"token":"token","guild_id":"30","channel_id":"300","member":{"user":${from.user()},"roles":${json2.encode(from.roles)},"permissions":"${from.member_permissions.wire()}"},"app_permissions":"${from.bot_permissions.wire()}","locale":"en-US",${body}}'
 }
 
 // command_interaction is a slash command; `options` is the JSON array of its options, such as
 // '[{"name":"text","type":3,"value":"hi"}]'.
 pub fn command_interaction(name string, options string, from From) string {
-	return interaction(100, 2, '"data":{"id":"5","name":"${name}","type":1,"options":${options}}',
+	return interaction(100, .application_command, '"data":{"id":"5","name":"${name}","type":1,"options":${options}}',
 		from)
 }
 
 // component_interaction is a click, or a pick of `values`, on a component of message 200.
 pub fn component_interaction(custom_id string, values []string, from From) string {
-	return interaction(101, 3, '"message":{"id":"200","channel_id":"300","author":{"id":"1","username":"bot"},"content":"","timestamp":""},"data":{"custom_id":"${custom_id}","component_type":2,"values":${json2.encode(values)}}',
+	return interaction(101, .message_component, '"message":{"id":"200","channel_id":"300","author":{"id":"1","username":"bot"},"content":"","timestamp":""},"data":{"custom_id":"${custom_id}","component_type":2,"values":${json2.encode(values)}}',
 		from)
 }
 
@@ -48,7 +48,7 @@ pub fn modal_submit(custom_id string, values map[string]string, from From) strin
 	for id, value in values {
 		inputs << '{"type":18,"component":{"type":4,"custom_id":"${id}","value":${json2.encode(value)}}}'
 	}
-	return interaction(102, 5, '"data":{"custom_id":"${custom_id}","components":[${inputs.join(',')}]}',
+	return interaction(102, .modal_submit, '"data":{"custom_id":"${custom_id}","components":[${inputs.join(',')}]}',
 		from)
 }
 
@@ -56,7 +56,7 @@ pub fn modal_submit(custom_id string, values map[string]string, from From) strin
 // JSON array of the options so far, with `"focused":true` on the one being typed, such as
 // '[{"name":"text","type":3,"value":"ru","focused":true}]'.
 pub fn autocomplete_interaction(name string, options string, from From) string {
-	return interaction(103, 4, '"data":{"id":"5","name":"${name}","type":1,"options":${options}}',
+	return interaction(103, .application_command_autocomplete, '"data":{"id":"5","name":"${name}","type":1,"options":${options}}',
 		from)
 }
 
@@ -70,7 +70,7 @@ pub fn message_menu(name string, message string, from From) string {
 	target := json2.decode[Target](message) or {
 		panic('veyfert.testing: message_menu needs the JSON of a message with an "id": ${err}')
 	}
-	return interaction(104, 2, '"data":{"id":"6","name":"${name}","type":3,"target_id":"${target.id}","resolved":{"messages":{"${target.id}":${message}}}}',
+	return interaction(104, .application_command, '"data":{"id":"6","name":"${name}","type":3,"target_id":"${target.id}","resolved":{"messages":{"${target.id}":${message}}}}',
 		from)
 }
 

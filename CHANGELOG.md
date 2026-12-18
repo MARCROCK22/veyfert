@@ -87,6 +87,15 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 - `@[FileTypes: 'image,.pdf']` limits the files of an attachment option or of a modal's upload.
 - `veyfert.rest.api` comes from Discord's spec of 2026-12-17, which renamed `ApplicationFormPartial`
   to `ApplicationUpdateFormPartial`.
+- Discord's numbers are enums (`discord/types.v`), in the models, the options of the shorters and
+  `veyfert.rest.api`: `channel.kind == .guild_voice` instead of `channel.kind == 2`, and
+  `kind: .private_thread` instead of `kind: 12`. `int(channel.kind)` is still the number, and one
+  that Discord adds later is kept. This changes the type of `Interaction.kind`, `Channel.kind`,
+  `Message.kind`, `Overwrite.kind`, `PrefixOption.kind`, `SelectMenuOptions.channel_types` and the
+  like, the `kind` of `c.interactions.reply`, the `owner_type` of
+  `c.application.create_test_entitlement`, and what `discord.channel_type` and
+  `testing.Gateway.received` return.
+- `rest.DiscordError.error_code` is a `rest.ErrorCode`: `err.error_code == .missing_permissions`.
 - `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
   run it, and `c.shard_total()` is the bot's shard count (#2).
 
@@ -97,6 +106,8 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 - The rate limiter drops the buckets nobody uses; it kept two per interaction for as long as the
   bot ran.
 - `upload_commands(guild_id:)` leaves the entry point command out, which Discord rejects there.
+- The comment of `Subscription.status` had two of its values swapped: 1 is inactive and 2 is ending.
+  `discord.SubscriptionStatus` has them right.
 - A shard's latency is no longer 0 on Windows when the acknowledgement takes less than 1 ms.
 - `Channel.permissions`, in resolved channels, are those of the user who ran the command; the new
   `app_permissions` are the bot's.

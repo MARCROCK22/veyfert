@@ -23,6 +23,9 @@ the fixes, so the workarounds stay until a release does.
   `v -check` misses a `$compile_error` in those branches
   ([vlang/v#32877](https://github.com/vlang/v/issues/32877)). That is also why
   `tests/check_docs.vsh` builds the examples instead of only checking them.
+- In a generic function, `for x in list.map(...)` declares `x` as an `int` and the C compiler
+  rejects it ([vlang/v#34972](https://github.com/vlang/v/issues/34972)): keep the list in a
+  variable first.
 - A flag enum's built-in `zero()` is not found through a module prefix
   ([vlang/v#32882](https://github.com/vlang/v/issues/32882)), so `discord.no_permissions()`
   exists.

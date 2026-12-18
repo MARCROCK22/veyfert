@@ -21,11 +21,11 @@ fn permissions_of(text string) !discord.Permissions {
 pub struct GuildOptions {
 pub:
 	name                          ?string
-	verification_level            ?int
-	default_message_notifications ?int
-	explicit_content_filter       ?int
+	verification_level            ?discord.VerificationLevel
+	default_message_notifications ?discord.DefaultNotificationLevel
+	explicit_content_filter       ?discord.ExplicitContentFilterLevel
 	afk_channel_id                ?discord.Nullable[discord.Snowflake]
-	afk_timeout                   ?int
+	afk_timeout                   ?int                      // seconds: 60, 300, 900, 1800 or 3600
 	icon                          ?discord.Nullable[string] // File.data_uri(); null removes it
 	splash                        ?discord.Nullable[string]
 	discovery_splash              ?discord.Nullable[string]
@@ -158,7 +158,7 @@ mut:
 pub struct AuditLogQuery {
 pub:
 	user_id     ?discord.Snowflake
-	action_type ?int
+	action_type ?discord.AuditLogEvent
 	before      ?discord.Snowflake
 	after       ?discord.Snowflake
 	limit       int = 50 // 1 to 100
@@ -173,7 +173,7 @@ pub fn (mut a AuditLogShorter) fetch(guild_id discord.Snowflake, opts AuditLogQu
 		q << 'user_id=${id}'
 	}
 	if t := opts.action_type {
-		q << 'action_type=${t}'
+		q << 'action_type=${int(t)}'
 	}
 	if id := opts.before {
 		q << 'before=${id}'
@@ -200,7 +200,7 @@ pub fn (mut o OnboardingShorter) fetch(guild_id discord.Snowflake) !discord.Onbo
 pub struct OnboardingPromptData {
 pub:
 	id            discord.Snowflake // any new ID for a new prompt
-	kind          int @[json: 'type'] // 0 multiple choice, 1 dropdown
+	kind          discord.OnboardingPromptType @[json: 'type']
 	options       []OnboardingOptionData
 	title         string
 	single_select bool
@@ -226,7 +226,7 @@ pub:
 	prompts             ?[]OnboardingPromptData
 	default_channel_ids ?[]discord.Snowflake
 	enabled             ?bool
-	mode                ?int // 0 default, 1 advanced
+	mode                ?discord.OnboardingMode
 	reason              string @[skip] // written to the audit log
 }
 
@@ -313,8 +313,8 @@ mut:
 pub struct AutoModerationOptions {
 pub:
 	name             ?string
-	event_type       ?int // 1 message send, 2 member update
-	trigger_type     ?int // set when creating
+	event_type       ?discord.AutoModerationEventType
+	trigger_type     ?discord.AutoModerationTriggerType // set when creating
 	trigger_metadata ?discord.AutoModerationTrigger
 	actions          ?[]discord.AutoModerationAction
 	enabled          ?bool
@@ -365,13 +365,13 @@ pub:
 	name                 ?string
 	channel_id           ?discord.Nullable[discord.Snowflake] // stage and voice events
 	entity_metadata      ?discord.ScheduledEventMetadata      // the location of external events
-	privacy_level        int = 2 // the only level Discord accepts
+	privacy_level        discord.ScheduledEventPrivacyLevel = .guild_only
 	scheduled_start_time ?string // ISO 8601
 	scheduled_end_time   ?string // required for external events
 	description          ?discord.Nullable[string]
-	entity_type          ?int                      // 1 stage instance, 2 voice, 3 external
-	status               ?int                      // when editing: 2 starts it, 3 ends it, 4 cancels it
-	image                ?discord.Nullable[string] // File.data_uri()
+	entity_type          ?discord.ScheduledEventEntityType
+	status               ?discord.ScheduledEventStatus // when editing: active starts it, completed ends it
+	image                ?discord.Nullable[string]     // File.data_uri()
 	recurrence_rule      ?discord.RawJson
 	reason               string @[skip] // written to the audit log
 }
@@ -593,9 +593,9 @@ pub fn (mut ch ChannelShorter) overwrites_for(channel_id discord.Snowflake, memb
 	for o in channel.permission_overwrites {
 		if o.id == guild_id {
 			everyone = o
-		} else if o.kind == 0 && o.id in member.roles {
+		} else if o.kind == .role && o.id in member.roles {
 			roles << o
-		} else if o.kind == 1 && o.id == user.id {
+		} else if o.kind == .member && o.id == user.id {
 			own = o
 		}
 	}

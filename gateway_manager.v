@@ -232,7 +232,7 @@ pub fn (mut c Client) set_presence(p discord.Presence) ! {
 	c.mu.lock()
 	c.presence = p
 	c.mu.unlock()
-	text := json2.encode(Payload[PresencePayload]{ op: 3, d: gateway_presence(p) })
+	text := json2.encode(Payload[PresencePayload]{ op: .presence_update, d: gateway_presence(p) })
 	for mut s in c.current_shards() {
 		s.send(text)!
 	}
@@ -278,7 +278,7 @@ pub fn (mut c Client) update_voice_state(v VoiceStateUpdate) ! {
 		}
 	}
 	s.send(json2.encode(Payload[VoiceStateData]{
-		op: 4
+		op: .voice_state_update
 		d:  VoiceStateData{
 			guild_id:   v.guild_id
 			channel_id: channel
@@ -340,7 +340,7 @@ pub fn (mut c Client) request_soundboard_sounds(guild_ids []discord.Snowflake) !
 	for shard_id, ids in by_shard {
 		mut s := shards[shard_id] or { continue }
 		s.send(json2.encode(Payload[SoundboardRequest]{
-			op: 31
+			op: .request_soundboard_sounds
 			d:  SoundboardRequest{ids}
 		}))!
 	}
@@ -352,7 +352,7 @@ pub fn (mut c Client) request_members(opts RequestMembers) ![]discord.Member {
 	mut s := c.shard_for(opts.guild_id)!
 	nonce := crand.bytes(8)!.hex()
 	payload := json2.encode(Payload[RequestMembersData]{
-		op: 8
+		op: .request_guild_members
 		d:  RequestMembersData{
 			guild_id:  opts.guild_id
 			query:     if opts.user_ids.len > 0 { none } else { opts.query }
@@ -400,7 +400,7 @@ fn (mut c Client) members_chunk(raw string) {
 fn (mut c Client) rate_limited(raw string) {
 	info := json2.decode[discord.RateLimited](raw) or { return }
 	nonce := info.meta.nonce or { return }
-	if info.opcode != 8 {
+	if info.opcode != .request_guild_members {
 		return
 	}
 	c.mu.lock()

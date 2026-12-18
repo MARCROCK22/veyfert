@@ -127,9 +127,14 @@ those shards, and so does a session without `total`, as in files saved by older 
 
 ## Close codes
 
-- Discord's 4004 (bad token), 4010, 4011, 4012, 4013 and 4014 (intents) are fatal: the shard
-  stops and `run` returns the error.
-- 1000, 4001, 4007 and 4009 end the session: the shard identifies again.
+`discord.GatewayCloseCode` has Discord's codes; `ShardDisconnect.code` is the number, since
+WebSocket has codes of its own.
+
+- `authentication_failed` (4004, a bad token), `invalid_shard`, `sharding_required`,
+  `invalid_api_version`, `invalid_intents` and `disallowed_intents` (4010 to 4014) are fatal: the
+  shard stops and `run` returns the error.
+- 1000 (a clean close), `unknown_opcode`, `invalid_seq` and `session_timed_out` (4001, 4007 and
+  4009) end the session: the shard identifies again.
 - Anything else, and a connection that drops, is resumed. Reconnections back off up to 30 seconds
   when they keep failing.
 

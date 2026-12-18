@@ -103,12 +103,11 @@ pub fn (mut a ApplicationShorter) consume_entitlement(entitlement_id discord.Sno
 struct TestEntitlementBody {
 	sku_id     discord.Snowflake
 	owner_id   discord.Snowflake
-	owner_type int
+	owner_type discord.EntitlementOwnerType
 }
 
-// create_test_entitlement grants a SKU for free, to test premium features; `owner_type` is 1 for a
-// guild and 2 for a user.
-pub fn (mut a ApplicationShorter) create_test_entitlement(sku_id discord.Snowflake, owner_id discord.Snowflake, owner_type int) !discord.Entitlement {
+// create_test_entitlement grants a SKU to a guild or a user for free, to test premium features.
+pub fn (mut a ApplicationShorter) create_test_entitlement(sku_id discord.Snowflake, owner_id discord.Snowflake, owner_type discord.EntitlementOwnerType) !discord.Entitlement {
 	return json2.decode[discord.Entitlement](a.client.rest.request(.post,
 		'/applications/${a.client.application_id()!}/entitlements',
 		body: json2.encode(TestEntitlementBody{sku_id, owner_id, owner_type})
@@ -141,7 +140,7 @@ pub:
 	cover_image                       ?discord.Nullable[string]
 	tags                              ?[]string
 	event_webhooks_url                ?string
-	event_webhooks_status             ?int
+	event_webhooks_status             ?discord.EventWebhooksStatus
 	event_webhooks_types              ?[]string
 }
 
@@ -211,9 +210,8 @@ mut:
 	client &Client = unsafe { nil }
 }
 
-// reply sends the first answer: `kind` 4 is a message, 5 defers it, 6 defers an update and 7
-// updates the component's message.
-pub fn (mut i InteractionShorter) reply(interaction_id discord.Snowflake, token string, kind int, opts MessageOptions) ! {
+// reply sends the first answer: a message, a deferred one, or an update of the component's message.
+pub fn (mut i InteractionShorter) reply(interaction_id discord.Snowflake, token string, kind discord.InteractionCallbackType, opts MessageOptions) ! {
 	i.client.rest.request(.post, '/interactions/${interaction_id}/${token}/callback',
 		body:  json2.encode(Callback[MessagePayload]{ kind: kind, data: message_payload(opts)! })
 		files: opts.files
@@ -300,7 +298,7 @@ pub:
 	max_uses              ?int // 0 to 100; 0 is unlimited
 	temporary             ?bool
 	unique                ?bool
-	target_type           ?int // 1 a stream, 2 an embedded application
+	target_type           ?discord.InviteTargetType
 	target_user_id        ?discord.Snowflake
 	target_application_id ?discord.Snowflake
 	reason                string @[skip] // written to the audit log
@@ -489,7 +487,7 @@ pub fn (mut s StageShorter) fetch(channel_id discord.Snowflake, opts FetchOption
 pub struct StageCreate {
 pub:
 	topic                    string @[required] // 1 to 120 characters
-	privacy_level            int = 2
+	privacy_level            discord.StagePrivacyLevel = .guild_only
 	send_start_notification  bool // notify @everyone; needs MENTION_EVERYONE
 	guild_scheduled_event_id ?discord.Snowflake
 	reason                   string // written to the audit log
@@ -498,7 +496,7 @@ pub:
 struct StageBody {
 	channel_id               discord.Snowflake
 	topic                    string
-	privacy_level            int
+	privacy_level            discord.StagePrivacyLevel
 	send_start_notification  bool
 	guild_scheduled_event_id ?discord.Snowflake
 }
@@ -517,7 +515,7 @@ pub fn (mut s StageShorter) create(channel_id discord.Snowflake, opts StageCreat
 pub struct StageOptions {
 pub:
 	topic         ?string
-	privacy_level ?int
+	privacy_level ?discord.StagePrivacyLevel
 	reason        string @[skip] // written to the audit log
 }
 
@@ -676,7 +674,7 @@ pub struct ThreadEdit {
 pub:
 	name                  ?string
 	archived              ?bool
-	auto_archive_duration ?int // minutes: 60, 1440, 4320 or 10080
+	auto_archive_duration ?discord.ThreadAutoArchiveDuration
 	locked                ?bool
 	invitable             ?bool
 	rate_limit_per_user   ?int

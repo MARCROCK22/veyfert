@@ -11,6 +11,9 @@ import time
 import veyfert.discord
 
 pub const api_base = 'https://discord.com/api/v10'
+// How many times a request is sent before a 429, or a 502 or 503, is its answer.
+const rate_limit_attempts = 5
+const server_error_attempts = 4
 
 // DiscordError is a non-2xx answer from the REST API.
 pub struct DiscordError {
@@ -19,17 +22,17 @@ pub:
 	method     string
 	route      string // the request path, with interaction and webhook tokens redacted
 	status     int
-	error_code int // Discord's JSON error code; 0 when the body had none
+	error_code ErrorCode // Discord's JSON error code
 	message    string
 	body       string // the raw body, which holds per-field validation errors
 }
 
 pub fn (e DiscordError) msg() string {
-	return 'discord: ${e.method} ${e.route} -> ${e.status} (code ${e.error_code}): ${e.message}'
+	return 'discord: ${e.method} ${e.route} -> ${e.status} (code ${int(e.error_code)}): ${e.message}'
 }
 
 pub fn (e DiscordError) code() int {
-	return e.error_code
+	return int(e.error_code)
 }
 
 struct ApiErrorBody {
@@ -185,10 +188,10 @@ pub fn (mut r Rest) request(method http.Method, path string, opts RequestOptions
 	for {
 		attempt++
 		resp := r.take_turn(method, path, opts, attempt)!
-		if resp.status == 429 && attempt < 5 {
+		if resp.status == 429 && attempt < rate_limit_attempts {
 			continue
 		}
-		if resp.status in [502, 503] && attempt < 4 {
+		if resp.status in [502, 503] && attempt < server_error_attempts {
 			time.sleep(r.retry_delay * attempt)
 			continue
 		}
@@ -198,7 +201,7 @@ pub fn (mut r Rest) request(method http.Method, path string, opts RequestOptions
 				method:     method.str()
 				route:      redact(path)
 				status:     resp.status
-				error_code: info.code
+				error_code: unsafe { ErrorCode(info.code) }
 				message:    info.message
 				body:       resp.body
 			}

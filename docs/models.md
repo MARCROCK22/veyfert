@@ -66,6 +66,16 @@ Discord's IDs are `discord.Snowflake`, a `u64` that travels as a string in JSON.
   `perms.names()` lists them.
 - `discord.no_permissions()` and `discord.all_permissions()`.
 
+## Types and states
+
+Discord's numbers are enums with Discord's names: `channel.kind == .guild_voice`,
+`msg.kind == .reply`, `entry.action_type == .member_ban_add`, `guild.premium_tier == .tier_2`.
+
+- They travel as numbers: `int(channel.kind)` is the one Discord sent.
+- A number that Discord adds later is kept and equals none of the names, so a `match` on them
+  needs an `else`.
+- `discord.channel_type('guild_text')` reads a channel type by name or number.
+
 ## Intents
 
 `discord.Intents` is a flag enum too; [client.md](client.md#intents) lists them.

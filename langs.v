@@ -79,7 +79,7 @@ pub fn (mut r Commands) localize[T](langs Langs[T]) {
 				panic('veyfert: the Langs struct has no CommandText field `${e.locale}`')
 			}
 			if text.name != '' {
-				if e.json.kind == 1 {
+				if e.json.kind == .chat_input {
 					check_name('the ${locale} name of `${e.json.name}`', text.name)
 				}
 				e.json.name_localizations = with_locale(e.json.name_localizations, locale,

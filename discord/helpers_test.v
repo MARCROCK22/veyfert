@@ -56,11 +56,11 @@ fn test_cdn_urls_follow_the_hash_and_keep_to_what_the_cdn_serves() {
 	}.url() == none
 	assert Sticker{
 		id:          Snowflake{7}
-		format_type: 4
+		format_type: .gif
 	}.url() == 'https://media.discordapp.net/stickers/7.gif'
 	assert Sticker{
 		id:          Snowflake{7}
-		format_type: 3
+		format_type: .lottie
 	}.url() == '${base}/stickers/7.json'
 	assert sound_url(Snowflake{3}, 'mp3') == '${base}/soundboard-sounds/3.mp3'
 	assert sound_url(Snowflake{3}, 'wav') == '${base}/soundboard-sounds/3.ogg'

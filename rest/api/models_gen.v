@@ -12,21 +12,21 @@ pub:
 
 pub struct ActionRowComponentForMessageRequest {
 pub:
-	kind       int @[json: 'type']
+	kind       MessageComponentTypes @[json: 'type']
 	id         ?int
 	components discord.RawJson
 }
 
 pub struct ActionRowComponentForModalRequest {
 pub:
-	kind       int @[json: 'type']
+	kind       MessageComponentTypes @[json: 'type']
 	id         ?int
 	components []TextInputComponentForModalRequest
 }
 
 pub struct ActionRowComponentResponse {
 pub:
-	kind       int @[json: 'type']
+	kind       MessageComponentTypes @[json: 'type']
 	id         int
 	components discord.RawJson
 }
@@ -43,7 +43,7 @@ pub:
 
 pub struct ApplicationCommandAttachmentOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -54,7 +54,7 @@ pub:
 
 pub struct ApplicationCommandAttachmentOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -67,13 +67,13 @@ pub:
 
 pub struct ApplicationCommandAutocompleteCallbackRequest {
 pub:
-	kind int @[json: 'type']
+	kind InteractionCallbackTypes @[json: 'type']
 	data discord.RawJson
 }
 
 pub struct ApplicationCommandBooleanOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -83,7 +83,7 @@ pub:
 
 pub struct ApplicationCommandBooleanOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -95,18 +95,18 @@ pub:
 
 pub struct ApplicationCommandChannelOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
 	description_localizations ?map[string]string
 	required                  ?bool
-	channel_types             ?[]int
+	channel_types             ?[]ChannelTypes
 }
 
 pub struct ApplicationCommandChannelOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -114,7 +114,7 @@ pub:
 	description_localized     ?string
 	description_localizations ?map[string]string
 	required                  ?bool
-	channel_types             ?[]int
+	channel_types             ?[]ChannelTypes
 }
 
 pub struct ApplicationCommandCreateRequest {
@@ -126,15 +126,15 @@ pub:
 	options                    ?discord.RawJson
 	default_member_permissions ?int
 	dm_permission              ?bool
-	contexts                   ?[]int
-	integration_types          ?[]int
-	handler                    ?int
-	kind                       ?int @[json: 'type']
+	contexts                   ?[]InteractionContextType
+	integration_types          ?[]ApplicationIntegrationType
+	handler                    ?ApplicationCommandHandler
+	kind                       ?ApplicationCommandType @[json: 'type']
 }
 
 pub struct ApplicationCommandIntegerOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -148,7 +148,7 @@ pub:
 
 pub struct ApplicationCommandIntegerOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -165,7 +165,7 @@ pub:
 pub struct ApplicationCommandInteractionMetadataResponse {
 pub:
 	id                             discord.Snowflake
-	kind                           int @[json: 'type']
+	kind                           InteractionTypes @[json: 'type']
 	user                           ?UserResponse
 	authorizing_integration_owners map[string]discord.Snowflake
 	original_response_message_id   ?discord.Snowflake
@@ -175,7 +175,7 @@ pub:
 
 pub struct ApplicationCommandMentionableOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -185,7 +185,7 @@ pub:
 
 pub struct ApplicationCommandMentionableOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -197,7 +197,7 @@ pub:
 
 pub struct ApplicationCommandNumberOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -211,7 +211,7 @@ pub:
 
 pub struct ApplicationCommandNumberOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -279,15 +279,15 @@ pub:
 	options                    ?discord.Nullable[discord.RawJson]
 	default_member_permissions ?discord.Nullable[int]
 	dm_permission              ?discord.Nullable[bool]
-	contexts                   ?discord.Nullable[[]int]
-	integration_types          ?discord.Nullable[[]int]
-	handler                    ?discord.Nullable[int]
+	contexts                   ?discord.Nullable[[]InteractionContextType]
+	integration_types          ?discord.Nullable[[]ApplicationIntegrationType]
+	handler                    ?discord.Nullable[ApplicationCommandHandler]
 }
 
 pub struct ApplicationCommandPermission {
 pub:
 	id         discord.Snowflake
-	kind       int @[json: 'type']
+	kind       ApplicationCommandPermissionType @[json: 'type']
 	permission bool
 }
 
@@ -297,7 +297,7 @@ pub:
 	application_id             discord.Snowflake
 	version                    discord.Snowflake
 	default_member_permissions ?string
-	kind                       int @[json: 'type']
+	kind                       ApplicationCommandType @[json: 'type']
 	name                       string
 	name_localized             ?string
 	name_localizations         ?map[string]string
@@ -306,16 +306,16 @@ pub:
 	description_localizations  ?map[string]string
 	guild_id                   ?discord.Snowflake
 	dm_permission              ?bool
-	contexts                   ?[]int
-	integration_types          ?[]int
+	contexts                   ?[]InteractionContextType
+	integration_types          ?[]ApplicationIntegrationType
 	options                    ?discord.RawJson
 	nsfw                       ?bool
-	handler                    ?int
+	handler                    ?ApplicationCommandHandler
 }
 
 pub struct ApplicationCommandRoleOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -325,7 +325,7 @@ pub:
 
 pub struct ApplicationCommandRoleOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -337,7 +337,7 @@ pub:
 
 pub struct ApplicationCommandStringOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -351,7 +351,7 @@ pub:
 
 pub struct ApplicationCommandStringOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -367,7 +367,7 @@ pub:
 
 pub struct ApplicationCommandSubcommandGroupOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -378,7 +378,7 @@ pub:
 
 pub struct ApplicationCommandSubcommandGroupOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -391,7 +391,7 @@ pub:
 
 pub struct ApplicationCommandSubcommandOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -402,7 +402,7 @@ pub:
 
 pub struct ApplicationCommandSubcommandOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -422,16 +422,16 @@ pub:
 	options                    ?discord.RawJson
 	default_member_permissions ?int
 	dm_permission              ?bool
-	contexts                   ?[]int
-	integration_types          ?[]int
-	handler                    ?int
-	kind                       ?int @[json: 'type']
+	contexts                   ?[]InteractionContextType
+	integration_types          ?[]ApplicationIntegrationType
+	handler                    ?ApplicationCommandHandler
+	kind                       ?ApplicationCommandType @[json: 'type']
 	id                         ?discord.Snowflake
 }
 
 pub struct ApplicationCommandUserOption {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -441,7 +441,7 @@ pub:
 
 pub struct ApplicationCommandUserOptionResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localized            ?string
 	name_localizations        ?map[string]string
@@ -459,7 +459,7 @@ pub:
 	guild_id       ?discord.Snowflake
 	id             discord.Snowflake
 	name           string
-	kind           int @[json: 'type']
+	kind           WebhookTypes @[json: 'type']
 	user           ?UserResponse
 }
 
@@ -491,7 +491,7 @@ pub:
 	name                     string
 	icon                     ?string
 	description              string
-	kind                     ?int @[json: 'type']
+	kind                     ?ApplicationTypes @[json: 'type']
 	cover_image              ?string
 	primary_sku_id           ?discord.Snowflake
 	flags                    int
@@ -516,7 +516,7 @@ pub:
 
 pub struct ApplicationRoleConnectionsMetadataItemRequest {
 pub:
-	kind                      int @[json: 'type']
+	kind                      MetadataItemTypes @[json: 'type']
 	key                       string
 	name                      string
 	name_localizations        ?map[string]string
@@ -526,7 +526,7 @@ pub:
 
 pub struct ApplicationRoleConnectionsMetadataItemResponse {
 pub:
-	kind                      int @[json: 'type']
+	kind                      MetadataItemTypes @[json: 'type']
 	key                       string
 	name                      string
 	name_localizations        ?map[string]string
@@ -542,15 +542,15 @@ pub:
 	team_id                           ?discord.Nullable[discord.Snowflake]
 	flags                             ?discord.Nullable[int]
 	interactions_endpoint_url         ?discord.Nullable[string]
-	explicit_content_filter           ?discord.Nullable[int]
+	explicit_content_filter           ?discord.Nullable[ApplicationExplicitContentFilterTypes]
 	max_participants                  ?discord.Nullable[int]
-	kind                              ?discord.Nullable[int] @[json: 'type']
+	kind                              ?discord.Nullable[ApplicationTypes] @[json: 'type']
 	tags                              ?discord.Nullable[[]string]
 	custom_install_url                ?discord.Nullable[string]
 	install_params                    ?discord.Nullable[ApplicationOAuth2InstallParams]
 	role_connections_verification_url ?discord.Nullable[string]
 	integration_types_config          ?discord.Nullable[map[string]ApplicationIntegrationTypeConfiguration]
-	event_webhooks_status             ?discord.Nullable[int]
+	event_webhooks_status             ?discord.Nullable[ApplicationEventWebhooksStatus]
 	event_webhooks_url                ?discord.Nullable[string]
 	event_webhooks_types              ?discord.Nullable[[]string]
 }
@@ -588,7 +588,7 @@ pub:
 pub struct AuditLogEntryResponse {
 pub:
 	id          discord.Snowflake
-	action_type int
+	action_type AuditLogActionTypes
 	user_id     ?discord.Snowflake
 	target_id   ?discord.Snowflake
 	changes     ?[]AuditLogObjectChangeResponse
@@ -628,7 +628,7 @@ pub:
 	name           string
 	icon           ?string
 	description    string
-	kind           ?int @[json: 'type']
+	kind           ?ApplicationTypes @[json: 'type']
 	cover_image    ?string
 	primary_sku_id ?discord.Snowflake
 	flags          int
@@ -653,7 +653,7 @@ pub:
 
 pub struct BasicMessageResponse {
 pub:
-	kind                   int @[json: 'type']
+	kind                   MessageType @[json: 'type']
 	content                string
 	mentions               []UserResponse
 	mention_roles          []discord.Snowflake
@@ -695,7 +695,7 @@ pub:
 
 pub struct BlockMessageAction {
 pub:
-	kind     int @[json: 'type']
+	kind     AutomodActionType @[json: 'type']
 	metadata ?BlockMessageActionMetadata
 }
 
@@ -711,7 +711,7 @@ pub:
 
 pub struct BlockMessageActionResponse {
 pub:
-	kind     int @[json: 'type']
+	kind     AutomodActionType @[json: 'type']
 	metadata BlockMessageActionMetadataResponse
 }
 
@@ -755,10 +755,10 @@ pub:
 
 pub struct ButtonComponentForMessageRequest {
 pub:
-	kind      int @[json: 'type']
+	kind      MessageComponentTypes @[json: 'type']
 	id        ?int
 	custom_id ?string
-	style     int
+	style     ButtonStyleTypes
 	label     ?string
 	disabled  ?bool
 	url       ?string
@@ -768,10 +768,10 @@ pub:
 
 pub struct ButtonComponentResponse {
 pub:
-	kind      int @[json: 'type']
+	kind      MessageComponentTypes @[json: 'type']
 	id        int
 	custom_id ?string
-	style     int
+	style     ButtonStyleTypes
 	label     ?string
 	disabled  ?bool
 	emoji     ?ComponentEmojiResponse
@@ -782,13 +782,13 @@ pub:
 pub struct ByNWeekday {
 pub:
 	n   int
-	day int
+	day RecurrenceRuleWeekdays
 }
 
 pub struct ByNWeekdayResponse {
 pub:
 	n   int
-	day int
+	day RecurrenceRuleWeekdays
 }
 
 pub struct ChannelFollowerResponse {
@@ -805,7 +805,7 @@ pub:
 	guild_id       ?discord.Snowflake
 	id             discord.Snowflake
 	name           string
-	kind           int @[json: 'type']
+	kind           WebhookTypes @[json: 'type']
 	user           ?UserResponse
 	source_guild   ?WebhookSourceGuildResponse
 	source_channel ?WebhookSourceChannelResponse
@@ -814,7 +814,7 @@ pub:
 pub struct ChannelPermissionOverwriteRequest {
 pub:
 	id    discord.Snowflake
-	kind  ?int @[json: 'type']
+	kind  ?ChannelPermissionOverwrites @[json: 'type']
 	allow ?int
 	deny  ?int
 }
@@ -822,14 +822,14 @@ pub:
 pub struct ChannelPermissionOverwriteResponse {
 pub:
 	id    discord.Snowflake
-	kind  int @[json: 'type']
+	kind  ChannelPermissionOverwrites @[json: 'type']
 	allow string
 	deny  string
 }
 
 pub struct ChannelSelectComponentForMessageRequest {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             ?int
 	custom_id      string
 	placeholder    ?string
@@ -838,12 +838,12 @@ pub:
 	disabled       ?bool
 	required       ?bool
 	default_values ?[]ChannelSelectDefaultValue
-	channel_types  ?[]int
+	channel_types  ?[]ChannelTypes
 }
 
 pub struct ChannelSelectComponentForModalRequest {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             ?int
 	custom_id      string
 	placeholder    ?string
@@ -852,19 +852,19 @@ pub:
 	disabled       ?bool
 	required       ?bool
 	default_values ?[]ChannelSelectDefaultValue
-	channel_types  ?[]int
+	channel_types  ?[]ChannelTypes
 }
 
 pub struct ChannelSelectComponentResponse {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             int
 	custom_id      string
 	placeholder    ?string
 	min_values     int
 	max_values     int
 	disabled       ?bool
-	channel_types  ?[]int
+	channel_types  ?[]ChannelTypes
 	default_values ?[]ChannelSelectDefaultValueResponse
 }
 
@@ -882,7 +882,7 @@ pub:
 
 pub struct CheckboxComponentForModalRequest {
 pub:
-	kind      int @[json: 'type']
+	kind      MessageComponentTypes @[json: 'type']
 	id        ?int
 	custom_id string
 	default_  ?bool @[json: 'default']
@@ -890,7 +890,7 @@ pub:
 
 pub struct CheckboxGroupComponentForModalRequest {
 pub:
-	kind       int @[json: 'type']
+	kind       MessageComponentTypes @[json: 'type']
 	id         ?int
 	custom_id  string
 	min_values ?int
@@ -909,7 +909,7 @@ pub:
 
 pub struct CollapsibleComponentForMessageRequest {
 pub:
-	kind  int @[json: 'type']
+	kind  MessageComponentTypes @[json: 'type']
 	id    ?int
 	items []CollapsibleItemRequest
 }
@@ -929,7 +929,7 @@ pub:
 
 pub struct ColorPickerComponentForModalRequest {
 pub:
-	kind      int @[json: 'type']
+	kind      MessageComponentTypes @[json: 'type']
 	id        ?int
 	custom_id string
 	required  ?bool
@@ -939,7 +939,7 @@ pub:
 pub struct CommandPermissionResponse {
 pub:
 	id         discord.Snowflake
-	kind       int @[json: 'type']
+	kind       ApplicationCommandPermissionType @[json: 'type']
 	permission bool
 }
 
@@ -989,13 +989,13 @@ pub:
 	show_activity bool
 	two_way_link  bool
 	verified      bool
-	visibility    int
+	visibility    ConnectedAccountVisibility
 	revoked       ?bool
 }
 
 pub struct ContainerComponentForMessageRequest {
 pub:
-	kind         int @[json: 'type']
+	kind         MessageComponentTypes @[json: 'type']
 	id           ?int
 	accent_color ?int
 	components   discord.RawJson
@@ -1004,7 +1004,7 @@ pub:
 
 pub struct ContainerComponentResponse {
 pub:
-	kind         int @[json: 'type']
+	kind         MessageComponentTypes @[json: 'type']
 	id           int
 	accent_color ?int
 	components   discord.RawJson
@@ -1020,13 +1020,13 @@ pub struct CreateEntitlementRequestData {
 pub:
 	sku_id     discord.Snowflake
 	owner_id   discord.Snowflake
-	owner_type int
+	owner_type EntitlementOwnerTypes
 }
 
 pub struct CreateForumThreadRequest {
 pub:
 	name                  string
-	auto_archive_duration ?int
+	auto_archive_duration ?ThreadAutoArchiveDuration
 	rate_limit_per_user   ?int
 	applied_tags          ?[]discord.Snowflake
 	message               BaseCreateMessageCreateRequest
@@ -1039,7 +1039,7 @@ pub:
 
 pub struct CreateGuildChannelRequest {
 pub:
-	kind                               ?int @[json: 'type']
+	kind                               ?ChannelTypes @[json: 'type']
 	name                               string
 	position                           ?int
 	topic                              ?string
@@ -1050,12 +1050,12 @@ pub:
 	parent_id                          ?discord.Snowflake
 	permission_overwrites              ?[]ChannelPermissionOverwriteRequest
 	rtc_region                         ?string
-	video_quality_mode                 ?int
-	default_auto_archive_duration      ?int
+	video_quality_mode                 ?VideoQualityModes
+	default_auto_archive_duration      ?ThreadAutoArchiveDuration
 	default_reaction_emoji             ?UpdateDefaultReactionEmojiRequest
 	default_thread_rate_limit_per_user ?int
-	default_sort_order                 ?int
-	default_forum_layout               ?int
+	default_sort_order                 ?ThreadSortOrder
+	default_forum_layout               ?ForumLayout
 	default_tag_setting                ?string
 	available_tags                     ?[]CreateOrUpdateThreadTagRequest
 }
@@ -1068,20 +1068,20 @@ pub:
 	unique                ?bool
 	target_user_id        ?discord.Snowflake
 	target_application_id ?discord.Snowflake
-	target_type           ?int
+	target_type           ?InviteTargetTypes
 	role_ids              ?discord.RawJson
 	target_user_ids       ?discord.RawJson
 }
 
 pub struct CreateMessageInteractionCallbackRequest {
 pub:
-	kind int @[json: 'type']
+	kind InteractionCallbackTypes @[json: 'type']
 	data ?IncomingWebhookInteractionRequest
 }
 
 pub struct CreateMessageInteractionCallbackResponse {
 pub:
-	kind    int @[json: 'type']
+	kind    InteractionCallbackTypes @[json: 'type']
 	message MessageResponse
 }
 
@@ -1115,23 +1115,23 @@ pub:
 pub struct CreateTextThreadWithMessageRequest {
 pub:
 	name                  string
-	auto_archive_duration ?int
+	auto_archive_duration ?ThreadAutoArchiveDuration
 	rate_limit_per_user   ?int
 }
 
 pub struct CreateTextThreadWithoutMessageRequest {
 pub:
 	name                  string
-	auto_archive_duration ?int
+	auto_archive_duration ?ThreadAutoArchiveDuration
 	rate_limit_per_user   ?int
-	kind                  ?int @[json: 'type']
+	kind                  ?ChannelTypes @[json: 'type']
 	invitable             ?bool
 }
 
 pub struct CreatedThreadResponse {
 pub:
 	id                  discord.Snowflake
-	kind                int @[json: 'type']
+	kind                ChannelTypes @[json: 'type']
 	last_message_id     ?discord.Snowflake
 	flags               int
 	last_pin_timestamp  ?string
@@ -1142,7 +1142,7 @@ pub:
 	bitrate             ?int
 	user_limit          ?int
 	rtc_region          ?string
-	video_quality_mode  ?int
+	video_quality_mode  ?VideoQualityModes
 	permissions         ?string
 	owner_id            discord.Snowflake
 	thread_metadata     ThreadMetadataResponse
@@ -1158,7 +1158,7 @@ pub:
 	colors         []string
 	gradient_angle int
 	base_mix       int
-	base_theme     int
+	base_theme     MessageShareCustomUserThemeBaseTheme
 }
 
 pub struct CustomClientThemeShareRequest {
@@ -1166,42 +1166,42 @@ pub:
 	colors         []string
 	gradient_angle int
 	base_mix       int
-	base_theme     ?int
+	base_theme     ?MessageShareCustomUserThemeBaseTheme
 }
 
 pub struct DefaultKeywordListTriggerMetadata {
 pub:
 	allow_list ?[]string
-	presets    ?[]int
+	presets    ?[]AutomodKeywordPresetType
 }
 
 pub struct DefaultKeywordListTriggerMetadataResponse {
 pub:
 	allow_list []string
-	presets    []int
+	presets    []AutomodKeywordPresetType
 }
 
 pub struct DefaultKeywordListUpsertRequest {
 pub:
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	trigger_metadata DefaultKeywordListTriggerMetadata
 }
 
 pub struct DefaultKeywordListUpsertRequestPartial {
 pub:
 	name             ?string
-	event_type       ?int
+	event_type       ?AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     ?int
+	trigger_type     ?AutomodTriggerType
 	trigger_metadata ?DefaultKeywordListTriggerMetadata
 }
 
@@ -1211,9 +1211,9 @@ pub:
 	guild_id         discord.Snowflake
 	creator_id       discord.Snowflake
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          discord.RawJson
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	enabled          bool
 	exempt_roles     []discord.Snowflake
 	exempt_channels  []discord.Snowflake
@@ -1269,9 +1269,9 @@ pub:
 	deleted            bool
 	starts_at          ?string
 	ends_at            ?string
-	kind               int @[json: 'type']
+	kind               EntitlementTypes @[json: 'type']
 	fulfilled_at       ?string
-	fulfillment_status ?int
+	fulfillment_status ?EntitlementTenantFulfillmentStatusResponse
 	consumed           ?bool
 	gifter_user_id     ?discord.Snowflake
 	parent_id          ?discord.Snowflake
@@ -1308,8 +1308,8 @@ pub:
 	id                  string
 	user                UserResponse
 	revoked             ?bool
-	expire_behavior     ?int
-	expire_grace_period ?int
+	expire_behavior     ?IntegrationExpireBehaviorTypes
+	expire_grace_period ?IntegrationExpireGracePeriodTypes
 	subscriber_count    ?int
 	synced_at           ?string
 	role_id             ?discord.Snowflake
@@ -1324,8 +1324,8 @@ pub:
 	image                ?string
 	scheduled_start_time string
 	scheduled_end_time   ?string
-	privacy_level        int
-	entity_type          int
+	privacy_level        GuildScheduledEventPrivacyLevels
+	entity_type          GuildScheduledEventEntityTypes
 	channel_id           ?discord.Snowflake
 	recurrence_rule      ?RecurrenceRule
 	entity_metadata      EntityMetadataExternal
@@ -1333,14 +1333,14 @@ pub:
 
 pub struct ExternalScheduledEventPatchRequestPartial {
 pub:
-	status               ?int
+	status               ?GuildScheduledEventStatuses
 	name                 ?string
 	description          ?string
 	image                ?string
 	scheduled_start_time ?string
 	scheduled_end_time   ?string
-	entity_type          ?int
-	privacy_level        ?int
+	entity_type          ?GuildScheduledEventEntityTypes
+	privacy_level        ?GuildScheduledEventPrivacyLevels
 	channel_id           ?discord.Snowflake
 	recurrence_rule      ?RecurrenceRule
 	entity_metadata      ?EntityMetadataExternal
@@ -1358,12 +1358,12 @@ pub:
 	image                            ?string
 	scheduled_start_time             string
 	scheduled_end_time               ?string
-	status                           int
-	entity_type                      int
+	status                           GuildScheduledEventStatuses
+	entity_type                      GuildScheduledEventEntityTypes
 	entity_id                        ?discord.Snowflake
 	recurrence_rule                  ?RecurrenceRuleResponse
 	user_count                       ?int
-	privacy_level                    int
+	privacy_level                    GuildScheduledEventPrivacyLevels
 	user_rsvp                        ?ScheduledEventUserResponse
 	guild_scheduled_event_exceptions []GuildScheduledEventExceptionResponse
 	entity_metadata                  EntityMetadataExternalResponse
@@ -1371,7 +1371,7 @@ pub:
 
 pub struct FileComponentForMessageRequest {
 pub:
-	kind    int @[json: 'type']
+	kind    MessageComponentTypes @[json: 'type']
 	id      ?int
 	spoiler ?bool
 	file    UnfurledMediaRequestWithAttachmentReferenceRequired
@@ -1379,7 +1379,7 @@ pub:
 
 pub struct FileComponentResponse {
 pub:
-	kind    int @[json: 'type']
+	kind    MessageComponentTypes @[json: 'type']
 	id      int
 	file    UnfurledMediaResponse
 	name    ?string
@@ -1389,7 +1389,7 @@ pub:
 
 pub struct FileUploadComponentForModalRequest {
 pub:
-	kind       int @[json: 'type']
+	kind       MessageComponentTypes @[json: 'type']
 	id         ?int
 	custom_id  string
 	min_values ?int
@@ -1400,7 +1400,7 @@ pub:
 
 pub struct FlagToChannelAction {
 pub:
-	kind     int @[json: 'type']
+	kind     AutomodActionType @[json: 'type']
 	metadata FlagToChannelActionMetadata
 }
 
@@ -1416,7 +1416,7 @@ pub:
 
 pub struct FlagToChannelActionResponse {
 pub:
-	kind     int @[json: 'type']
+	kind     AutomodActionType @[json: 'type']
 	metadata FlagToChannelActionMetadataResponse
 }
 
@@ -1431,7 +1431,7 @@ pub:
 
 pub struct FriendInviteResponse {
 pub:
-	kind          int @[json: 'type']
+	kind          InviteTypes @[json: 'type']
 	code          string
 	inviter       ?UserResponse
 	max_age       ?int
@@ -1603,7 +1603,7 @@ pub:
 
 pub struct GroupDMInviteResponse {
 pub:
-	kind                     int @[json: 'type']
+	kind                     InviteTypes @[json: 'type']
 	code                     string
 	inviter                  ?UserResponse
 	max_age                  ?int
@@ -1642,7 +1642,7 @@ pub:
 pub struct GuildChannelResponse {
 pub:
 	id                                 discord.Snowflake
-	kind                               int @[json: 'type']
+	kind                               ChannelTypes @[json: 'type']
 	last_message_id                    ?discord.Snowflake
 	flags                              int
 	last_pin_timestamp                 ?string
@@ -1653,18 +1653,18 @@ pub:
 	bitrate                            ?int
 	user_limit                         ?int
 	rtc_region                         ?string
-	video_quality_mode                 ?int
+	video_quality_mode                 ?VideoQualityModes
 	permissions                        ?string
 	topic                              ?string
-	default_auto_archive_duration      ?int
+	default_auto_archive_duration      ?ThreadAutoArchiveDuration
 	default_thread_rate_limit_per_user ?int
 	position                           int
 	permission_overwrites              ?[]ChannelPermissionOverwriteResponse
 	nsfw                               ?bool
 	available_tags                     ?[]ForumTagResponse
 	default_reaction_emoji             ?DefaultReactionEmojiResponse
-	default_sort_order                 ?int
-	default_forum_layout               ?int
+	default_sort_order                 ?ThreadSortOrder
+	default_forum_layout               ?ForumLayout
 	default_tag_setting                ?string
 }
 
@@ -1697,7 +1697,7 @@ pub:
 	guild_id       ?discord.Snowflake
 	id             discord.Snowflake
 	name           string
-	kind           int @[json: 'type']
+	kind           WebhookTypes @[json: 'type']
 	user           ?UserResponse
 	token          ?string
 	url            ?string
@@ -1705,7 +1705,7 @@ pub:
 
 pub struct GuildInviteResponse {
 pub:
-	kind                       int @[json: 'type']
+	kind                       InviteTypes @[json: 'type']
 	code                       string
 	inviter                    ?UserResponse
 	max_age                    ?int
@@ -1716,7 +1716,7 @@ pub:
 	guild                      InviteGuildResponse
 	guild_id                   discord.Snowflake
 	channel                    InviteChannelResponse
-	target_type                ?int
+	target_type                ?InviteTargetTypes
 	target_user                ?UserResponse
 	target_application         ?InviteApplicationResponse
 	guild_scheduled_event      ?ScheduledEventResponse
@@ -1775,7 +1775,7 @@ pub:
 	prompts             []OnboardingPromptResponse
 	default_channel_ids []discord.Snowflake
 	enabled             bool
-	mode                int
+	mode                GuildOnboardingMode
 }
 
 pub struct GuildPatchRequestPartial {
@@ -1784,11 +1784,11 @@ pub:
 	description                   ?discord.Nullable[string]
 	region                        ?discord.Nullable[string]
 	icon                          ?discord.Nullable[string]
-	verification_level            ?discord.Nullable[int]
-	default_message_notifications ?discord.Nullable[int]
-	explicit_content_filter       ?discord.Nullable[int]
+	verification_level            ?discord.Nullable[VerificationLevels]
+	default_message_notifications ?discord.Nullable[UserNotificationSettings]
+	explicit_content_filter       ?discord.Nullable[GuildExplicitContentFilterTypes]
 	preferred_locale              ?discord.Nullable[string]
-	afk_timeout                   ?discord.Nullable[int]
+	afk_timeout                   ?discord.Nullable[AfkTimeouts]
 	afk_channel_id                ?discord.Nullable[discord.Snowflake]
 	system_channel_id             ?discord.Nullable[discord.Snowflake]
 	splash                        ?discord.Nullable[string]
@@ -1845,22 +1845,22 @@ pub:
 	application_id                               ?discord.Snowflake
 	region                                       string
 	afk_channel_id                               ?discord.Snowflake
-	afk_timeout                                  int
+	afk_timeout                                  AfkTimeouts
 	system_channel_id                            ?discord.Snowflake
 	system_channel_flags                         int
 	widget_enabled                               bool
 	widget_channel_id                            ?discord.Snowflake
-	verification_level                           int
+	verification_level                           VerificationLevels
 	roles                                        []GuildRoleResponse
-	default_message_notifications                int
-	mfa_level                                    int
-	explicit_content_filter                      int
+	default_message_notifications                UserNotificationSettings
+	mfa_level                                    GuildMFALevel
+	explicit_content_filter                      GuildExplicitContentFilterTypes
 	max_presences                                ?int
 	max_members                                  int
 	max_stage_video_channel_users                int
 	max_video_channel_users                      int
 	vanity_url_code                              ?string
-	premium_tier                                 int
+	premium_tier                                 PremiumGuildTiers
 	premium_subscription_count                   int
 	preferred_locale                             string
 	rules_channel_id                             ?discord.Snowflake
@@ -1869,7 +1869,7 @@ pub:
 	premium_progress_bar_enabled                 bool
 	premium_progress_bar_enabled_user_updated_at ?string
 	nsfw                                         bool
-	nsfw_level                                   int
+	nsfw_level                                   GuildNSFWContentLevel
 	emojis                                       []EmojiResponse
 	stickers                                     []GuildStickerResponse
 	incidents_data                               ?GuildIncidentsDataResponse
@@ -1948,8 +1948,8 @@ pub:
 	id          discord.Snowflake
 	name        string
 	tags        string
-	kind        int @[json: 'type']
-	format_type ?int
+	kind        StickerTypes @[json: 'type']
+	format_type ?StickerFormatTypes
 	description ?string
 	available   bool
 	guild_id    discord.Snowflake
@@ -1968,7 +1968,7 @@ pub:
 pub struct GuildTemplateChannelResponse {
 pub:
 	id                                 ?int
-	kind                               int @[json: 'type']
+	kind                               ChannelTypes @[json: 'type']
 	name                               ?string
 	position                           ?int
 	topic                              ?string
@@ -1977,14 +1977,14 @@ pub:
 	nsfw                               bool
 	rate_limit_per_user                int
 	parent_id                          ?discord.Snowflake
-	default_auto_archive_duration      ?int
+	default_auto_archive_duration      ?ThreadAutoArchiveDuration
 	permission_overwrites              []ChannelPermissionOverwriteResponse
 	available_tags                     ?[]GuildTemplateChannelTags
 	template                           string
 	default_reaction_emoji             ?DefaultReactionEmojiResponse
 	default_thread_rate_limit_per_user ?int
-	default_sort_order                 ?int
-	default_forum_layout               ?int
+	default_sort_order                 ?ThreadSortOrder
+	default_forum_layout               ?ForumLayout
 	default_tag_setting                ?string
 	theme_color                        ?int
 }
@@ -2038,12 +2038,12 @@ pub:
 	name                          string
 	description                   ?string
 	region                        ?string
-	verification_level            int
-	default_message_notifications int
-	explicit_content_filter       int
+	verification_level            VerificationLevels
+	default_message_notifications UserNotificationSettings
+	explicit_content_filter       GuildExplicitContentFilterTypes
 	preferred_locale              string
 	afk_channel_id                ?discord.Snowflake
-	afk_timeout                   int
+	afk_timeout                   AfkTimeouts
 	system_channel_id             ?discord.Snowflake
 	system_channel_flags          int
 	roles                         []GuildTemplateRoleResponse
@@ -2087,22 +2087,22 @@ pub:
 	application_id                               ?discord.Snowflake
 	region                                       string
 	afk_channel_id                               ?discord.Snowflake
-	afk_timeout                                  int
+	afk_timeout                                  AfkTimeouts
 	system_channel_id                            ?discord.Snowflake
 	system_channel_flags                         int
 	widget_enabled                               bool
 	widget_channel_id                            ?discord.Snowflake
-	verification_level                           int
+	verification_level                           VerificationLevels
 	roles                                        []GuildRoleResponse
-	default_message_notifications                int
-	mfa_level                                    int
-	explicit_content_filter                      int
+	default_message_notifications                UserNotificationSettings
+	mfa_level                                    GuildMFALevel
+	explicit_content_filter                      GuildExplicitContentFilterTypes
 	max_presences                                ?int
 	max_members                                  int
 	max_stage_video_channel_users                int
 	max_video_channel_users                      int
 	vanity_url_code                              ?string
-	premium_tier                                 int
+	premium_tier                                 PremiumGuildTiers
 	premium_subscription_count                   int
 	preferred_locale                             string
 	rules_channel_id                             ?discord.Snowflake
@@ -2111,7 +2111,7 @@ pub:
 	premium_progress_bar_enabled                 bool
 	premium_progress_bar_enabled_user_updated_at ?string
 	nsfw                                         bool
-	nsfw_level                                   int
+	nsfw_level                                   GuildNSFWContentLevel
 	emojis                                       []EmojiResponse
 	stickers                                     []GuildStickerResponse
 	incidents_data                               ?GuildIncidentsDataResponse
@@ -2174,7 +2174,7 @@ pub:
 	name           string
 	icon           ?string
 	description    string
-	kind           ?int @[json: 'type']
+	kind           ?ApplicationTypes @[json: 'type']
 	cover_image    ?string
 	primary_sku_id ?discord.Snowflake
 	flags          int
@@ -2206,7 +2206,7 @@ pub:
 pub struct InteractionResponse {
 pub:
 	id                         discord.Snowflake
-	kind                       int @[json: 'type']
+	kind                       InteractionTypes @[json: 'type']
 	activity_instance_id       ?string
 	response_message_id        ?discord.Snowflake
 	response_message_loading   ?bool
@@ -2221,7 +2221,7 @@ pub:
 	name                     string
 	icon                     ?string
 	description              string
-	kind                     ?int @[json: 'type']
+	kind                     ?ApplicationTypes @[json: 'type']
 	cover_image              ?string
 	primary_sku_id           ?discord.Snowflake
 	flags                    int
@@ -2254,7 +2254,7 @@ pub:
 pub struct InviteChannelResponse {
 pub:
 	id         discord.Snowflake
-	kind       int @[json: 'type']
+	kind       ChannelTypes @[json: 'type']
 	name       ?string
 	icon       ?string
 	nsfw       ?bool
@@ -2270,9 +2270,9 @@ pub:
 	description                ?string
 	icon                       ?string
 	features                   []string
-	verification_level         ?int
+	verification_level         ?VerificationLevels
 	vanity_url_code            ?string
-	nsfw_level                 ?int
+	nsfw_level                 ?GuildNSFWContentLevel
 	nsfw                       ?bool
 	premium_subscription_count int
 }
@@ -2295,9 +2295,9 @@ pub:
 	guild_id         discord.Snowflake
 	creator_id       discord.Snowflake
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          discord.RawJson
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	enabled          bool
 	exempt_roles     []discord.Snowflake
 	exempt_channels  []discord.Snowflake
@@ -2321,30 +2321,30 @@ pub:
 pub struct KeywordUpsertRequest {
 pub:
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	trigger_metadata ?KeywordTriggerMetadata
 }
 
 pub struct KeywordUpsertRequestPartial {
 pub:
 	name             ?string
-	event_type       ?int
+	event_type       ?AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     ?int
+	trigger_type     ?AutomodTriggerType
 	trigger_metadata ?KeywordTriggerMetadata
 }
 
 pub struct LabelComponentForModalRequest {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          ?int
 	label       string
 	description ?string
@@ -2353,12 +2353,12 @@ pub:
 
 pub struct LaunchActivityInteractionCallbackRequest {
 pub:
-	kind int @[json: 'type']
+	kind InteractionCallbackTypes @[json: 'type']
 }
 
 pub struct LaunchActivityInteractionCallbackResponse {
 pub:
-	kind              int @[json: 'type']
+	kind              InteractionCallbackTypes @[json: 'type']
 	activity_instance ActivityInstanceCallbackResponse
 }
 
@@ -2396,7 +2396,7 @@ pub:
 pub struct LobbyMessageResponse {
 pub:
 	id                  discord.Snowflake
-	kind                int @[json: 'type']
+	kind                MessageType @[json: 'type']
 	content             string
 	lobby_id            discord.Snowflake
 	channel_id          discord.Snowflake
@@ -2425,9 +2425,9 @@ pub:
 	guild_id         discord.Snowflake
 	creator_id       discord.Snowflake
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          discord.RawJson
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	enabled          bool
 	exempt_roles     []discord.Snowflake
 	exempt_channels  []discord.Snowflake
@@ -2443,37 +2443,37 @@ pub struct MLSpamTriggerMetadataResponse {
 pub struct MLSpamUpsertRequest {
 pub:
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	trigger_metadata ?MLSpamTriggerMetadata
 }
 
 pub struct MLSpamUpsertRequestPartial {
 pub:
 	name             ?string
-	event_type       ?int
+	event_type       ?AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     ?int
+	trigger_type     ?AutomodTriggerType
 	trigger_metadata ?MLSpamTriggerMetadata
 }
 
 pub struct MediaGalleryComponentForMessageRequest {
 pub:
-	kind  int @[json: 'type']
+	kind  MessageComponentTypes @[json: 'type']
 	id    ?int
 	items []MediaGalleryItemForMessageRequest
 }
 
 pub struct MediaGalleryComponentResponse {
 pub:
-	kind  int @[json: 'type']
+	kind  MessageComponentTypes @[json: 'type']
 	id    int
 	items []MediaGalleryItemResponse
 }
@@ -2498,9 +2498,9 @@ pub:
 	guild_id         discord.Snowflake
 	creator_id       discord.Snowflake
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          discord.RawJson
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	enabled          bool
 	exempt_roles     []discord.Snowflake
 	exempt_channels  []discord.Snowflake
@@ -2522,30 +2522,30 @@ pub:
 pub struct MentionSpamUpsertRequest {
 pub:
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	trigger_metadata ?MentionSpamTriggerMetadata
 }
 
 pub struct MentionSpamUpsertRequestPartial {
 pub:
 	name             ?string
-	event_type       ?int
+	event_type       ?AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     ?int
+	trigger_type     ?AutomodTriggerType
 	trigger_metadata ?MentionSpamTriggerMetadata
 }
 
 pub struct MentionableSelectComponentForMessageRequest {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             ?int
 	custom_id      string
 	placeholder    ?string
@@ -2558,7 +2558,7 @@ pub:
 
 pub struct MentionableSelectComponentForModalRequest {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             ?int
 	custom_id      string
 	placeholder    ?string
@@ -2571,7 +2571,7 @@ pub:
 
 pub struct MentionableSelectComponentResponse {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             int
 	custom_id      string
 	placeholder    ?string
@@ -2583,12 +2583,12 @@ pub:
 
 pub struct MenuActionItemComponentForMessageRequest {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          ?int
 	label       string
 	custom_id   ?string
 	url         ?string
-	style       ?int
+	style       ?MenuActionItemStyleTypes
 	disabled    ?bool
 	description ?string
 	emoji       ?ComponentEmojiForRequest
@@ -2596,7 +2596,7 @@ pub:
 
 pub struct MessageActivityResponse {
 pub:
-	kind     int @[json: 'type']
+	kind     ActivityActionTypes @[json: 'type']
 	party_id ?string
 }
 
@@ -2651,7 +2651,7 @@ pub:
 pub struct MessageComponentInteractionMetadataResponse {
 pub:
 	id                             discord.Snowflake
-	kind                           int @[json: 'type']
+	kind                           InteractionTypes @[json: 'type']
 	user                           ?UserResponse
 	authorizing_integration_owners map[string]discord.Snowflake
 	original_response_message_id   ?discord.Snowflake
@@ -2771,7 +2771,7 @@ pub:
 pub struct MessageInteractionResponse {
 pub:
 	id             discord.Snowflake
-	kind           int @[json: 'type']
+	kind           InteractionTypes @[json: 'type']
 	name           string
 	user           ?UserResponse
 	name_localized ?string
@@ -2786,7 +2786,7 @@ pub struct MessageMentionChannelResponse {
 pub:
 	id       discord.Snowflake
 	name     string
-	kind     int @[json: 'type']
+	kind     ChannelTypes @[json: 'type']
 	guild_id discord.Snowflake
 }
 
@@ -2819,12 +2819,12 @@ pub:
 	channel_id         ?discord.Snowflake
 	message_id         discord.Snowflake
 	fail_if_not_exists ?bool
-	kind               ?int @[json: 'type']
+	kind               ?MessageReferenceType @[json: 'type']
 }
 
 pub struct MessageReferenceResponse {
 pub:
-	kind       int @[json: 'type']
+	kind       MessageReferenceType @[json: 'type']
 	channel_id discord.Snowflake
 	message_id ?discord.Snowflake
 	guild_id   ?discord.Snowflake
@@ -2832,7 +2832,7 @@ pub:
 
 pub struct MessageResponse {
 pub:
-	kind                   int @[json: 'type']
+	kind                   MessageType @[json: 'type']
 	content                string
 	mentions               []UserResponse
 	mention_roles          []discord.Snowflake
@@ -2891,12 +2891,12 @@ pub struct MessageStickerItemResponse {
 pub:
 	id          discord.Snowflake
 	name        string
-	format_type int
+	format_type StickerFormatTypes
 }
 
 pub struct MinimalContentMessageResponse {
 pub:
-	kind             int @[json: 'type']
+	kind             MessageType @[json: 'type']
 	content          string
 	mentions         []UserResponse
 	mention_roles    []discord.Snowflake
@@ -2912,7 +2912,7 @@ pub:
 
 pub struct ModalInteractionCallbackRequest {
 pub:
-	kind int @[json: 'type']
+	kind InteractionCallbackTypes @[json: 'type']
 	data ModalInteractionCallbackRequestData
 }
 
@@ -2926,7 +2926,7 @@ pub:
 pub struct ModalSubmitInteractionMetadataResponse {
 pub:
 	id                              discord.Snowflake
-	kind                            int @[json: 'type']
+	kind                            InteractionTypes @[json: 'type']
 	user                            ?UserResponse
 	authorizing_integration_owners  map[string]discord.Snowflake
 	original_response_message_id    ?discord.Snowflake
@@ -2959,7 +2959,7 @@ pub:
 pub struct NewMemberActionResponse {
 pub:
 	channel_id  discord.Snowflake
-	action_type int
+	action_type NewMemberActionType
 	title       string
 	description string
 	emoji       ?SettingsEmojiResponse
@@ -3030,12 +3030,12 @@ pub:
 	single_select bool
 	required      bool
 	in_onboarding bool
-	kind          int @[json: 'type']
+	kind          OnboardingPromptType @[json: 'type']
 }
 
 pub struct OverflowMenuComponentForMessageRequest {
 pub:
-	kind   int @[json: 'type']
+	kind   MessageComponentTypes @[json: 'type']
 	id     ?int
 	groups []OverflowMenuGroupRequest
 }
@@ -3124,7 +3124,7 @@ pub:
 	question          PollMedia
 	answers           []PollAnswerCreateRequest
 	allow_multiselect ?bool
-	layout_type       ?int
+	layout_type       ?PollLayoutTypes
 	duration          ?int
 }
 
@@ -3166,7 +3166,7 @@ pub:
 	answers           []PollAnswerResponse
 	expiry            string
 	allow_multiselect bool
-	layout_type       int
+	layout_type       PollLayoutTypes
 	results           PollResultsResponse
 }
 
@@ -3185,7 +3185,7 @@ pub:
 
 pub struct PongInteractionCallbackRequest {
 pub:
-	kind int @[json: 'type']
+	kind InteractionCallbackTypes @[json: 'type']
 }
 
 pub struct PrivateApplicationResponse {
@@ -3194,7 +3194,7 @@ pub:
 	name                                 string
 	icon                                 ?string
 	description                          string
-	kind                                 ?int @[json: 'type']
+	kind                                 ?ApplicationTypes @[json: 'type']
 	cover_image                          ?string
 	primary_sku_id                       ?discord.Snowflake
 	flags                                int
@@ -3223,9 +3223,9 @@ pub:
 	approximate_user_install_count       int
 	approximate_user_authorization_count int
 	event_webhooks_url                   ?string
-	event_webhooks_status                ?int
+	event_webhooks_status                ?ApplicationEventWebhooksStatus
 	event_webhooks_types                 ?[]string
-	explicit_content_filter              int
+	explicit_content_filter              ApplicationExplicitContentFilterTypes
 	team                                 ?TeamResponse
 	eligible_oauth2_scopes               []string
 }
@@ -3240,7 +3240,7 @@ pub:
 pub struct PrivateChannelResponse {
 pub:
 	id                 discord.Snowflake
-	kind               int @[json: 'type']
+	kind               ChannelTypes @[json: 'type']
 	last_message_id    ?discord.Snowflake
 	flags              int
 	last_pin_timestamp ?string
@@ -3250,7 +3250,7 @@ pub:
 pub struct PrivateGroupChannelResponse {
 pub:
 	id                 discord.Snowflake
-	kind               int @[json: 'type']
+	kind               ChannelTypes @[json: 'type']
 	last_message_id    ?discord.Snowflake
 	flags              int
 	last_pin_timestamp ?string
@@ -3302,13 +3302,13 @@ pub:
 
 pub struct PurchaseNotificationResponse {
 pub:
-	kind                   int @[json: 'type']
+	kind                   PurchaseType @[json: 'type']
 	guild_product_purchase ?GuildProductPurchaseResponse
 }
 
 pub struct QuarantineUserAction {
 pub:
-	kind     int @[json: 'type']
+	kind     AutomodActionType @[json: 'type']
 	metadata ?QuarantineUserActionMetadata
 }
 
@@ -3320,13 +3320,13 @@ pub struct QuarantineUserActionMetadataResponse {
 
 pub struct QuarantineUserActionResponse {
 pub:
-	kind     int @[json: 'type']
+	kind     AutomodActionType @[json: 'type']
 	metadata QuarantineUserActionMetadataResponse
 }
 
 pub struct RadioGroupComponentForModalRequest {
 pub:
-	kind      int @[json: 'type']
+	kind      MessageComponentTypes @[json: 'type']
 	id        ?int
 	custom_id string
 	required  ?bool
@@ -3345,11 +3345,11 @@ pub struct RecurrenceRule {
 pub:
 	start        string
 	end          ?string
-	frequency    int
+	frequency    RecurrenceRuleFrequencies
 	interval     ?int
-	by_weekday   ?[]int
+	by_weekday   ?[]RecurrenceRuleWeekdays
 	by_n_weekday ?[]ByNWeekday
-	by_month     ?[]int
+	by_month     ?[]RecurrenceRuleMonths
 	by_month_day ?[]int
 	by_year_day  ?[]int
 	count        ?int
@@ -3359,11 +3359,11 @@ pub struct RecurrenceRuleResponse {
 pub:
 	start        string
 	end          ?string
-	frequency    int
+	frequency    RecurrenceRuleFrequencies
 	interval     int
-	by_weekday   ?[]int
+	by_weekday   ?[]RecurrenceRuleWeekdays
 	by_n_weekday ?[]ByNWeekdayResponse
-	by_month     ?[]int
+	by_month     ?[]RecurrenceRuleMonths
 	by_month_day ?[]int
 	by_year_day  ?[]int
 	count        ?int
@@ -3478,7 +3478,7 @@ pub:
 
 pub struct RoleSelectComponentForMessageRequest {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             ?int
 	custom_id      string
 	placeholder    ?string
@@ -3491,7 +3491,7 @@ pub:
 
 pub struct RoleSelectComponentForModalRequest {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             ?int
 	custom_id      string
 	placeholder    ?string
@@ -3504,7 +3504,7 @@ pub:
 
 pub struct RoleSelectComponentResponse {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             int
 	custom_id      string
 	placeholder    ?string
@@ -3555,12 +3555,12 @@ pub:
 	image                            ?string
 	scheduled_start_time             string
 	scheduled_end_time               ?string
-	status                           int
-	entity_type                      int
+	status                           GuildScheduledEventStatuses
+	entity_type                      GuildScheduledEventEntityTypes
 	entity_id                        ?discord.Snowflake
 	recurrence_rule                  ?RecurrenceRuleResponse
 	user_count                       ?int
-	privacy_level                    int
+	privacy_level                    GuildScheduledEventPrivacyLevels
 	user_rsvp                        ?ScheduledEventUserResponse
 	guild_scheduled_event_exceptions []GuildScheduledEventExceptionResponse
 }
@@ -3578,7 +3578,7 @@ pub:
 	user_id                            discord.Snowflake
 	user                               ?UserResponse
 	member                             ?GuildMemberResponse
-	response                           int
+	response                           GuildScheduledEventUserResponses
 }
 
 pub struct SearchIndexNotReadyResponse {
@@ -3591,7 +3591,7 @@ pub:
 
 pub struct SearchMessageResponse {
 pub:
-	kind                            int @[json: 'type']
+	kind                            MessageType @[json: 'type']
 	content                         string
 	mentions                        []UserResponse
 	mention_roles                   []discord.Snowflake
@@ -3640,7 +3640,7 @@ pub:
 
 pub struct SectionComponentForMessageRequest {
 pub:
-	kind       int @[json: 'type']
+	kind       MessageComponentTypes @[json: 'type']
 	id         ?int
 	components []TextDisplayComponentForMessageRequest
 	accessory  discord.RawJson
@@ -3648,7 +3648,7 @@ pub:
 
 pub struct SectionComponentResponse {
 pub:
-	kind       int @[json: 'type']
+	kind       MessageComponentTypes @[json: 'type']
 	id         int
 	components []TextDisplayComponentResponse
 	accessory  discord.RawJson
@@ -3656,17 +3656,17 @@ pub:
 
 pub struct SeparatorComponentForMessageRequest {
 pub:
-	kind    int @[json: 'type']
+	kind    MessageComponentTypes @[json: 'type']
 	id      ?int
-	spacing ?int
+	spacing ?MessageComponentSeparatorSpacingSize
 	divider ?bool
 }
 
 pub struct SeparatorComponentResponse {
 pub:
-	kind    int @[json: 'type']
+	kind    MessageComponentTypes @[json: 'type']
 	id      int
-	spacing int
+	spacing MessageComponentSeparatorSpacingSize
 	divider bool
 }
 
@@ -3688,13 +3688,13 @@ pub:
 pub struct SocialLayerSKUPurchaseEligibilityCallbackData {
 pub:
 	eligible                      bool
-	ineligible_reason             ?int
+	ineligible_reason             ?SKUIneligibilityReason
 	ineligible_reason_description ?string
 }
 
 pub struct SocialLayerSKUPurchaseEligibilityInteractionCallbackRequest {
 pub:
-	kind int @[json: 'type']
+	kind InteractionCallbackTypes @[json: 'type']
 	data SocialLayerSKUPurchaseEligibilityCallbackData
 }
 
@@ -3738,7 +3738,7 @@ pub:
 	guild_id                 discord.Snowflake
 	channel_id               discord.Snowflake
 	topic                    string
-	privacy_level            int
+	privacy_level            StageInstancesPrivacyLevels
 	id                       discord.Snowflake
 	discoverable_disabled    bool
 	guild_scheduled_event_id ?discord.Snowflake
@@ -3751,8 +3751,8 @@ pub:
 	image                ?string
 	scheduled_start_time string
 	scheduled_end_time   ?string
-	privacy_level        int
-	entity_type          int
+	privacy_level        GuildScheduledEventPrivacyLevels
+	entity_type          GuildScheduledEventEntityTypes
 	channel_id           ?discord.Snowflake
 	recurrence_rule      ?RecurrenceRule
 	entity_metadata      ?EntityMetadataStageInstance
@@ -3760,14 +3760,14 @@ pub:
 
 pub struct StageScheduledEventPatchRequestPartial {
 pub:
-	status               ?int
+	status               ?GuildScheduledEventStatuses
 	name                 ?string
 	description          ?string
 	image                ?string
 	scheduled_start_time ?string
 	scheduled_end_time   ?string
-	entity_type          ?int
-	privacy_level        ?int
+	entity_type          ?GuildScheduledEventEntityTypes
+	privacy_level        ?GuildScheduledEventPrivacyLevels
 	channel_id           ?discord.Snowflake
 	recurrence_rule      ?RecurrenceRule
 	entity_metadata      ?EntityMetadataStageInstance
@@ -3785,12 +3785,12 @@ pub:
 	image                            ?string
 	scheduled_start_time             string
 	scheduled_end_time               ?string
-	status                           int
-	entity_type                      int
+	status                           GuildScheduledEventStatuses
+	entity_type                      GuildScheduledEventEntityTypes
 	entity_id                        ?discord.Snowflake
 	recurrence_rule                  ?RecurrenceRuleResponse
 	user_count                       ?int
-	privacy_level                    int
+	privacy_level                    GuildScheduledEventPrivacyLevels
 	user_rsvp                        ?ScheduledEventUserResponse
 	guild_scheduled_event_exceptions []GuildScheduledEventExceptionResponse
 	entity_metadata                  ?EntityMetadataStageInstanceResponse
@@ -3801,8 +3801,8 @@ pub:
 	id          discord.Snowflake
 	name        string
 	tags        string
-	kind        int @[json: 'type']
-	format_type ?int
+	kind        StickerTypes @[json: 'type']
+	format_type ?StickerFormatTypes
 	description ?string
 	pack_id     discord.Snowflake
 	sort_value  int
@@ -3826,7 +3826,7 @@ pub:
 
 pub struct StringSelectComponentForMessageRequest {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          ?int
 	custom_id   string
 	placeholder ?string
@@ -3839,7 +3839,7 @@ pub:
 
 pub struct StringSelectComponentForModalRequest {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          ?int
 	custom_id   string
 	placeholder ?string
@@ -3852,7 +3852,7 @@ pub:
 
 pub struct StringSelectComponentResponse {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          int
 	custom_id   string
 	placeholder ?string
@@ -3889,14 +3889,14 @@ pub:
 	entitlement_ids      []discord.Snowflake
 	current_period_start string
 	current_period_end   string
-	status               int
+	status               SubscriptionResponseStatusType
 	canceled_at          ?string
 	country              ?string
 }
 
 pub struct TargetUsersJobStatusResponse {
 pub:
-	status          int
+	status          TargetUsersJobStatusTypes
 	total_users     u32
 	processed_users u32
 	created_at      ?string
@@ -3908,7 +3908,7 @@ pub struct TeamMemberResponse {
 pub:
 	user             UserResponse
 	team_id          discord.Snowflake
-	membership_state int
+	membership_state TeamMembershipStates
 	role             string
 	permissions      []string
 }
@@ -3934,31 +3934,31 @@ pub:
 
 pub struct TextDisplayComponentForMessageRequest {
 pub:
-	kind    int @[json: 'type']
+	kind    MessageComponentTypes @[json: 'type']
 	id      ?int
 	content string
 }
 
 pub struct TextDisplayComponentForModalRequest {
 pub:
-	kind    int @[json: 'type']
+	kind    MessageComponentTypes @[json: 'type']
 	id      ?int
 	content string
 }
 
 pub struct TextDisplayComponentResponse {
 pub:
-	kind    int @[json: 'type']
+	kind    MessageComponentTypes @[json: 'type']
 	id      int
 	content string
 }
 
 pub struct TextInputComponentForModalRequest {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          ?int
 	custom_id   string
-	style       int
+	style       TextInputStyleTypes
 	label       ?string
 	value       ?string
 	placeholder ?string
@@ -3969,10 +3969,10 @@ pub:
 
 pub struct TextInputComponentResponse {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          int
 	custom_id   string
-	style       int
+	style       TextInputStyleTypes
 	label       ?string
 	value       ?string
 	placeholder ?string
@@ -4004,7 +4004,7 @@ pub struct ThreadMetadataResponse {
 pub:
 	archived              bool
 	archive_timestamp     ?string
-	auto_archive_duration int
+	auto_archive_duration ThreadAutoArchiveDuration
 	locked                bool
 	create_timestamp      ?string
 	invitable             ?bool
@@ -4013,7 +4013,7 @@ pub:
 pub struct ThreadResponse {
 pub:
 	id                  discord.Snowflake
-	kind                int @[json: 'type']
+	kind                ChannelTypes @[json: 'type']
 	last_message_id     ?discord.Snowflake
 	flags               int
 	last_pin_timestamp  ?string
@@ -4024,7 +4024,7 @@ pub:
 	bitrate             ?int
 	user_limit          ?int
 	rtc_region          ?string
-	video_quality_mode  ?int
+	video_quality_mode  ?VideoQualityModes
 	permissions         ?string
 	owner_id            discord.Snowflake
 	thread_metadata     ThreadMetadataResponse
@@ -4054,17 +4054,17 @@ pub:
 
 pub struct ThumbnailComponentForMessageRequest {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          ?int
 	description ?string
 	spoiler     ?bool
-	size        ?int
+	size        ?ThumbnailComponentSizes
 	media       UnfurledMediaRequest
 }
 
 pub struct ThumbnailComponentResponse {
 pub:
-	kind        int @[json: 'type']
+	kind        MessageComponentTypes @[json: 'type']
 	id          int
 	media       UnfurledMediaResponse
 	description ?string
@@ -4128,7 +4128,7 @@ pub:
 
 pub struct UpdateGuildChannelRequestPartial {
 pub:
-	kind                               ?int @[json: 'type']
+	kind                               ?ChannelTypes @[json: 'type']
 	name                               ?string
 	position                           ?int
 	topic                              ?string
@@ -4139,12 +4139,12 @@ pub:
 	parent_id                          ?discord.Snowflake
 	permission_overwrites              ?[]ChannelPermissionOverwriteRequest
 	rtc_region                         ?string
-	video_quality_mode                 ?int
-	default_auto_archive_duration      ?int
+	video_quality_mode                 ?VideoQualityModes
+	default_auto_archive_duration      ?ThreadAutoArchiveDuration
 	default_reaction_emoji             ?UpdateDefaultReactionEmojiRequest
 	default_thread_rate_limit_per_user ?int
-	default_sort_order                 ?int
-	default_forum_layout               ?int
+	default_sort_order                 ?ThreadSortOrder
+	default_forum_layout               ?ForumLayout
 	default_tag_setting                ?string
 	flags                              ?int
 	available_tags                     ?[]UpdateThreadTagRequest
@@ -4155,18 +4155,18 @@ pub:
 	prompts             ?[]UpdateOnboardingPromptRequest
 	enabled             ?bool
 	default_channel_ids ?[]discord.Snowflake
-	mode                ?int
+	mode                ?GuildOnboardingMode
 }
 
 pub struct UpdateMessageInteractionCallbackRequest {
 pub:
-	kind int @[json: 'type']
+	kind InteractionCallbackTypes @[json: 'type']
 	data ?IncomingWebhookUpdateForInteractionCallbackRequestPartial
 }
 
 pub struct UpdateMessageInteractionCallbackResponse {
 pub:
-	kind    int @[json: 'type']
+	kind    InteractionCallbackTypes @[json: 'type']
 	message MessageResponse
 }
 
@@ -4177,7 +4177,7 @@ pub:
 	single_select ?bool
 	required      ?bool
 	in_onboarding ?bool
-	kind          ?int @[json: 'type']
+	kind          ?OnboardingPromptType @[json: 'type']
 	id            discord.Snowflake
 }
 
@@ -4212,14 +4212,14 @@ pub:
 	archived              ?bool
 	locked                ?bool
 	invitable             ?bool
-	auto_archive_duration ?int
+	auto_archive_duration ?ThreadAutoArchiveDuration
 	rate_limit_per_user   ?int
 	flags                 ?int
 	applied_tags          ?[]discord.Snowflake
 	bitrate               ?int
 	user_limit            ?int
 	rtc_region            ?string
-	video_quality_mode    ?int
+	video_quality_mode    ?VideoQualityModes
 }
 
 pub struct UpdateThreadTagRequest {
@@ -4250,7 +4250,7 @@ pub:
 
 pub struct UserCommunicationDisabledAction {
 pub:
-	kind     int @[json: 'type']
+	kind     AutomodActionType @[json: 'type']
 	metadata UserCommunicationDisabledActionMetadata
 }
 
@@ -4266,7 +4266,7 @@ pub:
 
 pub struct UserCommunicationDisabledActionResponse {
 pub:
-	kind     int @[json: 'type']
+	kind     AutomodActionType @[json: 'type']
 	metadata UserCommunicationDisabledActionMetadataResponse
 }
 
@@ -4276,7 +4276,7 @@ pub:
 	prompts             []OnboardingPromptResponse
 	default_channel_ids []discord.Snowflake
 	enabled             bool
-	mode                int
+	mode                GuildOnboardingMode
 }
 
 pub struct UserNameplateResponse {
@@ -4305,7 +4305,7 @@ pub:
 	primary_guild          ?UserPrimaryGuildResponse
 	mfa_enabled            bool
 	locale                 string
-	premium_type           ?int
+	premium_type           ?PremiumTypes
 	email                  ?string
 	verified               ?bool
 }
@@ -4338,9 +4338,9 @@ pub:
 	guild_id         discord.Snowflake
 	creator_id       discord.Snowflake
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          discord.RawJson
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	enabled          bool
 	exempt_roles     []discord.Snowflake
 	exempt_channels  []discord.Snowflake
@@ -4350,24 +4350,24 @@ pub:
 pub struct UserProfileUpsertRequest {
 pub:
 	name             string
-	event_type       int
+	event_type       AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     int
+	trigger_type     AutomodTriggerType
 	trigger_metadata UserProfileMetadata
 }
 
 pub struct UserProfileUpsertRequestPartial {
 pub:
 	name             ?string
-	event_type       ?int
+	event_type       ?AutomodEventType
 	actions          ?discord.RawJson
 	enabled          ?bool
 	exempt_roles     ?[]discord.Snowflake
 	exempt_channels  ?[]discord.Snowflake
-	trigger_type     ?int
+	trigger_type     ?AutomodTriggerType
 	trigger_metadata ?UserProfileMetadata
 }
 
@@ -4391,7 +4391,7 @@ pub:
 
 pub struct UserSelectComponentForMessageRequest {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             ?int
 	custom_id      string
 	placeholder    ?string
@@ -4404,7 +4404,7 @@ pub:
 
 pub struct UserSelectComponentForModalRequest {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             ?int
 	custom_id      string
 	placeholder    ?string
@@ -4417,7 +4417,7 @@ pub:
 
 pub struct UserSelectComponentResponse {
 pub:
-	kind           int @[json: 'type']
+	kind           MessageComponentTypes @[json: 'type']
 	id             int
 	custom_id      string
 	placeholder    ?string
@@ -4468,8 +4468,8 @@ pub:
 	image                ?string
 	scheduled_start_time string
 	scheduled_end_time   ?string
-	privacy_level        int
-	entity_type          int
+	privacy_level        GuildScheduledEventPrivacyLevels
+	entity_type          GuildScheduledEventEntityTypes
 	channel_id           ?discord.Snowflake
 	recurrence_rule      ?RecurrenceRule
 	entity_metadata      ?EntityMetadataVoice
@@ -4477,14 +4477,14 @@ pub:
 
 pub struct VoiceScheduledEventPatchRequestPartial {
 pub:
-	status               ?int
+	status               ?GuildScheduledEventStatuses
 	name                 ?string
 	description          ?string
 	image                ?string
 	scheduled_start_time ?string
 	scheduled_end_time   ?string
-	entity_type          ?int
-	privacy_level        ?int
+	entity_type          ?GuildScheduledEventEntityTypes
+	privacy_level        ?GuildScheduledEventPrivacyLevels
 	channel_id           ?discord.Snowflake
 	recurrence_rule      ?RecurrenceRule
 	entity_metadata      ?EntityMetadataVoice
@@ -4502,12 +4502,12 @@ pub:
 	image                            ?string
 	scheduled_start_time             string
 	scheduled_end_time               ?string
-	status                           int
-	entity_type                      int
+	status                           GuildScheduledEventStatuses
+	entity_type                      GuildScheduledEventEntityTypes
 	entity_id                        ?discord.Snowflake
 	recurrence_rule                  ?RecurrenceRuleResponse
 	user_count                       ?int
-	privacy_level                    int
+	privacy_level                    GuildScheduledEventPrivacyLevels
 	user_rsvp                        ?ScheduledEventUserResponse
 	guild_scheduled_event_exceptions []GuildScheduledEventExceptionResponse
 	entity_metadata                  ?EntityMetadataVoiceResponse
@@ -4652,6 +4652,7 @@ pub:
 	global      bool
 }
 
+@[json_as_number]
 pub enum ActivityActionTypes {
 	join           = 1
 	spectate       = 2
@@ -4660,6 +4661,7 @@ pub enum ActivityActionTypes {
 	stream_request = 6
 }
 
+@[json_as_number]
 pub enum AfkTimeouts {
 	one_minute      = 60
 	five_minutes    = 300
@@ -4668,11 +4670,13 @@ pub enum AfkTimeouts {
 	one_hour        = 3600
 }
 
+@[json_as_number]
 pub enum ApplicationCommandHandler {
 	app_handler             = 1
 	discord_launch_activity = 2
 }
 
+@[json_as_number]
 pub enum ApplicationCommandOptionType {
 	sub_command       = 1
 	sub_command_group = 2
@@ -4687,12 +4691,14 @@ pub enum ApplicationCommandOptionType {
 	attachment        = 11
 }
 
+@[json_as_number]
 pub enum ApplicationCommandPermissionType {
 	role    = 1
 	user    = 2
 	channel = 3
 }
 
+@[json_as_number]
 pub enum ApplicationCommandType {
 	chat                = 1
 	user                = 2
@@ -4700,26 +4706,31 @@ pub enum ApplicationCommandType {
 	primary_entry_point = 4
 }
 
+@[json_as_number]
 pub enum ApplicationEventWebhooksStatus {
 	disabled            = 1
 	enabled             = 2
 	disabled_by_discord = 3
 }
 
+@[json_as_number]
 pub enum ApplicationExplicitContentFilterTypes {
 	inherit = 0
 	always  = 1
 }
 
+@[json_as_number]
 pub enum ApplicationIntegrationType {
 	guild_install = 0
 	user_install  = 1
 }
 
+@[json_as_number]
 pub enum ApplicationTypes {
 	guild_role_subscriptions = 4
 }
 
+@[json_as_number]
 pub enum AuditLogActionTypes {
 	guild_update                           = 1
 	channel_create                         = 10
@@ -4801,6 +4812,7 @@ pub enum AuditLogActionTypes {
 	guild_profile_update                   = 211
 }
 
+@[json_as_number]
 pub enum AutomodActionType {
 	block_message               = 1
 	flag_to_channel             = 2
@@ -4808,17 +4820,20 @@ pub enum AutomodActionType {
 	quarantine_user             = 4
 }
 
+@[json_as_number]
 pub enum AutomodEventType {
 	message_send                = 1
 	guild_member_join_or_update = 2
 }
 
+@[json_as_number]
 pub enum AutomodKeywordPresetType {
 	profanity      = 1
 	sexual_content = 2
 	slurs          = 3
 }
 
+@[json_as_number]
 pub enum AutomodTriggerType {
 	keyword              = 1
 	ml_spam              = 3
@@ -4827,6 +4842,7 @@ pub enum AutomodTriggerType {
 	user_profile         = 6
 }
 
+@[json_as_number]
 pub enum ButtonStyleTypes {
 	primary   = 1
 	secondary = 2
@@ -4836,11 +4852,13 @@ pub enum ButtonStyleTypes {
 	premium   = 6
 }
 
+@[json_as_number]
 pub enum ChannelPermissionOverwrites {
 	role   = 0
 	member = 1
 }
 
+@[json_as_number]
 pub enum ChannelTypes {
 	dm                  = 1
 	group_dm            = 3
@@ -4856,16 +4874,19 @@ pub enum ChannelTypes {
 	guild_forum         = 15
 }
 
+@[json_as_number]
 pub enum ConnectedAccountVisibility {
 	none_    = 0
 	everyone = 1
 }
 
+@[json_as_number]
 pub enum EntitlementOwnerTypes {
 	guild = 1
 	user  = 2
 }
 
+@[json_as_number]
 pub enum EntitlementTenantFulfillmentStatusResponse {
 	unknown                = 0
 	fulfillment_not_needed = 1
@@ -4877,28 +4898,33 @@ pub enum EntitlementTenantFulfillmentStatusResponse {
 	unfulfillment_failed   = 7
 }
 
+@[json_as_number]
 pub enum EntitlementTypes {
 	application_subscription = 8
 	quest_reward             = 10
 }
 
+@[json_as_number]
 pub enum ForumLayout {
 	default_ = 0
 	list     = 1
 	grid     = 2
 }
 
+@[json_as_number]
 pub enum GuildExplicitContentFilterTypes {
 	disabled              = 0
 	members_without_roles = 1
 	all_members           = 2
 }
 
+@[json_as_number]
 pub enum GuildMFALevel {
 	none_    = 0
 	elevated = 1
 }
 
+@[json_as_number]
 pub enum GuildNSFWContentLevel {
 	default_       = 0
 	explicit       = 1
@@ -4906,11 +4932,13 @@ pub enum GuildNSFWContentLevel {
 	age_restricted = 3
 }
 
+@[json_as_number]
 pub enum GuildOnboardingMode {
 	onboarding_default  = 0
 	onboarding_advanced = 1
 }
 
+@[json_as_number]
 pub enum GuildScheduledEventEntityTypes {
 	none_          = 0
 	stage_instance = 1
@@ -4918,10 +4946,12 @@ pub enum GuildScheduledEventEntityTypes {
 	external       = 3
 }
 
+@[json_as_number]
 pub enum GuildScheduledEventPrivacyLevels {
 	guild_only = 2
 }
 
+@[json_as_number]
 pub enum GuildScheduledEventStatuses {
 	scheduled = 1
 	active    = 2
@@ -4929,16 +4959,19 @@ pub enum GuildScheduledEventStatuses {
 	canceled  = 4
 }
 
+@[json_as_number]
 pub enum GuildScheduledEventUserResponses {
 	uninterested = 0
 	interested   = 1
 }
 
+@[json_as_number]
 pub enum IntegrationExpireBehaviorTypes {
 	remove_role = 0
 	kick        = 1
 }
 
+@[json_as_number]
 pub enum IntegrationExpireGracePeriodTypes {
 	one_day       = 1
 	three_days    = 3
@@ -4947,6 +4980,7 @@ pub enum IntegrationExpireGracePeriodTypes {
 	thirty_days   = 30
 }
 
+@[json_as_number]
 pub enum InteractionCallbackTypes {
 	pong                                    = 1
 	channel_message_with_source             = 4
@@ -4959,12 +4993,14 @@ pub enum InteractionCallbackTypes {
 	social_layer_sku_purchase_eligibility   = 13
 }
 
+@[json_as_number]
 pub enum InteractionContextType {
 	guild           = 0
 	bot_dm          = 1
 	private_channel = 2
 }
 
+@[json_as_number]
 pub enum InteractionTypes {
 	ping                                  = 1
 	application_command                   = 2
@@ -4974,29 +5010,34 @@ pub enum InteractionTypes {
 	social_layer_sku_purchase_eligibility = 6
 }
 
+@[json_as_number]
 pub enum InviteTargetTypes {
 	stream                      = 1
 	embedded_application        = 2
 	role_subscriptions_purchase = 3
 }
 
+@[json_as_number]
 pub enum InviteTypes {
 	guild    = 0
 	group_dm = 1
 	friend   = 2
 }
 
+@[json_as_number]
 pub enum MenuActionItemStyleTypes {
 	default_ = 1
 	danger   = 2
 	link     = 3
 }
 
+@[json_as_number]
 pub enum MessageComponentSeparatorSpacingSize {
 	small = 1
 	large = 2
 }
 
+@[json_as_number]
 pub enum MessageComponentTypes {
 	action_row         = 1
 	button             = 2
@@ -5024,10 +5065,12 @@ pub enum MessageComponentTypes {
 	color_picker       = 28
 }
 
+@[json_as_number]
 pub enum MessageReferenceType {
 	default_ = 0
 }
 
+@[json_as_number]
 pub enum MessageShareCustomUserThemeBaseTheme {
 	unset    = 0
 	dark     = 1
@@ -5036,6 +5079,7 @@ pub enum MessageShareCustomUserThemeBaseTheme {
 	midnight = 4
 }
 
+@[json_as_number]
 pub enum MessageType {
 	default_                                     = 0
 	recipient_add                                = 1
@@ -5076,6 +5120,7 @@ pub enum MessageType {
 	hd_streaming_upgraded                        = 55
 }
 
+@[json_as_number]
 pub enum MetadataItemTypes {
 	integer_less_than_equal     = 1
 	integer_greater_than_equal  = 2
@@ -5087,20 +5132,24 @@ pub enum MetadataItemTypes {
 	boolean_not_equal           = 8
 }
 
+@[json_as_number]
 pub enum NewMemberActionType {
 	view = 0
 	talk = 1
 }
 
+@[json_as_number]
 pub enum OnboardingPromptType {
 	multiple_choice = 0
 	dropdown        = 1
 }
 
+@[json_as_number]
 pub enum PollLayoutTypes {
 	default_ = 1
 }
 
+@[json_as_number]
 pub enum PremiumGuildTiers {
 	none_  = 0
 	tier_1 = 1
@@ -5108,6 +5157,7 @@ pub enum PremiumGuildTiers {
 	tier_3 = 3
 }
 
+@[json_as_number]
 pub enum PremiumTypes {
 	none_  = 0
 	tier_1 = 1
@@ -5115,15 +5165,18 @@ pub enum PremiumTypes {
 	tier_0 = 3
 }
 
+@[json_as_number]
 pub enum PurchaseType {
 	guild_product = 0
 }
 
+@[json_as_number]
 pub enum ReactionTypes {
 	normal = 0
 	burst  = 1
 }
 
+@[json_as_number]
 pub enum RecurrenceRuleFrequencies {
 	daily   = 3
 	weekly  = 2
@@ -5131,6 +5184,7 @@ pub enum RecurrenceRuleFrequencies {
 	yearly  = 0
 }
 
+@[json_as_number]
 pub enum RecurrenceRuleMonths {
 	january   = 1
 	february  = 2
@@ -5146,6 +5200,7 @@ pub enum RecurrenceRuleMonths {
 	december  = 12
 }
 
+@[json_as_number]
 pub enum RecurrenceRuleWeekdays {
 	monday    = 0
 	tuesday   = 1
@@ -5156,17 +5211,20 @@ pub enum RecurrenceRuleWeekdays {
 	sunday    = 6
 }
 
+@[json_as_number]
 pub enum SKUIneligibilityReason {
 	other                        = 0
 	owns_sku_or_bundle_component = 1
 	platform_restriction         = 2
 }
 
+@[json_as_number]
 pub enum StageInstancesPrivacyLevels {
 	public     = 1
 	guild_only = 2
 }
 
+@[json_as_number]
 pub enum StickerFormatTypes {
 	png    = 1
 	apng   = 2
@@ -5174,17 +5232,20 @@ pub enum StickerFormatTypes {
 	gif    = 4
 }
 
+@[json_as_number]
 pub enum StickerTypes {
 	standard = 1
 	guild    = 2
 }
 
+@[json_as_number]
 pub enum SubscriptionResponseStatusType {
 	active   = 0
 	inactive = 1
 	ending   = 2
 }
 
+@[json_as_number]
 pub enum TargetUsersJobStatusTypes {
 	unspecified = 0
 	processing  = 1
@@ -5192,16 +5253,19 @@ pub enum TargetUsersJobStatusTypes {
 	failed      = 3
 }
 
+@[json_as_number]
 pub enum TeamMembershipStates {
 	invited  = 1
 	accepted = 2
 }
 
+@[json_as_number]
 pub enum TextInputStyleTypes {
 	short     = 1
 	paragraph = 2
 }
 
+@[json_as_number]
 pub enum ThreadAutoArchiveDuration {
 	one_hour  = 60
 	one_day   = 1440
@@ -5209,11 +5273,13 @@ pub enum ThreadAutoArchiveDuration {
 	seven_day = 10080
 }
 
+@[json_as_number]
 pub enum ThreadSortOrder {
 	latest_activity = 0
 	creation_date   = 1
 }
 
+@[json_as_number]
 pub enum ThumbnailComponentSizes {
 	large_responsive  = 0
 	large             = 1
@@ -5222,11 +5288,13 @@ pub enum ThumbnailComponentSizes {
 	small             = 4
 }
 
+@[json_as_number]
 pub enum UserNotificationSettings {
 	all_messages  = 0
 	only_mentions = 1
 }
 
+@[json_as_number]
 pub enum VerificationLevels {
 	none_     = 0
 	low       = 1
@@ -5235,11 +5303,13 @@ pub enum VerificationLevels {
 	very_high = 4
 }
 
+@[json_as_number]
 pub enum VideoQualityModes {
 	auto = 1
 	full = 2
 }
 
+@[json_as_number]
 pub enum WebhookTypes {
 	guild_incoming       = 1
 	channel_follower     = 2

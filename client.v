@@ -238,10 +238,10 @@ fn (mut c Client) handle_interaction(raw string) {
 
 fn (mut c Client) route_interaction(i discord.Interaction, inline &InlineReply) {
 	match i.kind {
-		2 { c.run_command(i, inline) }
-		3 { c.run_component(i, inline) }
-		4 { c.run_autocomplete(i, inline) }
-		5 { c.run_modal(i, inline) }
+		.application_command { c.run_command(i, inline) }
+		.message_component { c.run_component(i, inline) }
+		.application_command_autocomplete { c.run_autocomplete(i, inline) }
+		.modal_submit { c.run_modal(i, inline) }
 		else {}
 	}
 }
@@ -262,7 +262,7 @@ pub fn (mut c Client) upload_commands(opts UploadOptions) ! {
 	mut scopes := map[string][]CommandJson{}
 	if guild_id := opts.guild_id {
 		scopes['/applications/${app.id}/guilds/${guild_id}/commands'] = c.commands.entries.filter(it.slash
-			&& it.json.kind != 4).map(it.json) // the entry point command can only be global
+			&& it.json.kind != .primary_entry_point).map(it.json) // the entry point command can only be global
 	} else {
 		scopes['/applications/${app.id}/commands'] = []CommandJson{}
 		for e in c.commands.entries.filter(it.slash) {

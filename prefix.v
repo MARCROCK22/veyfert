@@ -64,12 +64,12 @@ fn (mut c Client) run_prefix(raw string) {
 			return
 		}
 		if contexts := entry.json.contexts {
-			if 0 !in contexts {
+			if discord.InteractionContextType.guild !in contexts {
 				return
 			}
 		}
 	} else if contexts := entry.json.contexts {
-		if 1 !in contexts {
+		if discord.InteractionContextType.bot_dm !in contexts {
 			return
 		}
 	}
@@ -77,7 +77,7 @@ fn (mut c Client) run_prefix(raw string) {
 	mut schema := entry.json.options or { []OptionJson{} }
 	mut args := tokens[1..].clone()
 	for args.len > 0 {
-		sub := schema.filter(it.kind in [option_sub_command, option_sub_command_group]
+		sub := schema.filter(it.kind in [.sub_command, .sub_command_group]
 			&& it.name == args[0].to_lower())
 		if sub.len == 0 {
 			break
@@ -86,10 +86,10 @@ fn (mut c Client) run_prefix(raw string) {
 		schema = sub[0].options or { []OptionJson{} }
 		args = args[1..].clone()
 	}
-	if schema.any(it.kind in [option_sub_command, option_sub_command_group]) {
+	if schema.any(it.kind in [.sub_command, .sub_command_group]) {
 		return // a group without its subcommand
 	}
-	invoker := c.commands.invokers['1:${path}'] or { return }
+	invoker := c.commands.invokers[invoker_key(.chat_input, path)] or { return }
 	mut ctx := &CommandContext{
 		interaction: c.message_interaction(msg, entry.json.name)
 		message:     msg
@@ -118,7 +118,7 @@ fn (mut ctx CommandContext) read_options(given []discord.InteractionOption) ![]d
 		...ctx.interaction
 		data: discord.InteractionData{
 			name:     ctx.path.all_before(' ')
-			kind:     1
+			kind:     .chat_input
 			options:  options
 			resolved: resolved
 		}
@@ -153,10 +153,10 @@ fn (mut c Client) message_interaction(msg discord.Message, name string) discord.
 	}
 	return discord.Interaction{
 		id:              msg.id
-		kind:            2
+		kind:            .application_command
 		data:            discord.InteractionData{
 			name: name
-			kind: 1
+			kind: .chat_input
 		}
 		guild_id:        msg.guild_id
 		channel_id:      msg.channel_id
@@ -191,12 +191,12 @@ fn default_args(schema []OptionJson, args []string) map[string]string {
 			i++
 		}
 	}
-	unnamed := schema.filter(it.name !in values && it.kind != option_attachment)
+	unnamed := schema.filter(it.name !in values && it.kind != .attachment)
 	for j, o in unnamed {
 		if j >= positional.len {
 			break
 		}
-		values[o.name] = if j == unnamed.len - 1 && o.kind == option_string {
+		values[o.name] = if j == unnamed.len - 1 && o.kind == .string {
 			positional[j..].join(' ')
 		} else {
 			positional[j]
@@ -209,7 +209,7 @@ fn default_args(schema []OptionJson, args []string) map[string]string {
 pub struct PrefixOption {
 pub:
 	name     string
-	kind     int // 3 string, 4 integer, 5 boolean, 6 user, 7 channel, 8 role, 9 mentionable, 10 number
+	kind     discord.ApplicationCommandOptionType
 	required bool
 }
 
@@ -222,7 +222,7 @@ pub type ArgsParser = fn (args []string, options []PrefixOption, msg discord.Mes
 // prefix_options turns arguments into the options and resolved data an interaction carries.
 fn (mut c Client) prefix_options(schema []OptionJson, args []string, msg discord.Message) !([]discord.InteractionOption, discord.Resolved) {
 	values := if parse := c.commands.args_parser {
-		parse(args, schema.filter(it.kind != option_attachment).map(PrefixOption{
+		parse(args, schema.filter(it.kind != .attachment).map(PrefixOption{
 			name:     it.name
 			kind:     it.kind
 			required: it.required
@@ -238,7 +238,7 @@ fn (mut c Client) prefix_options(schema []OptionJson, args []string, msg discord
 	mut files := msg.attachments.clone()
 	mut out := []discord.InteractionOption{}
 	for o in schema {
-		if o.kind == option_attachment {
+		if o.kind == .attachment {
 			if files.len > 0 {
 				attachments[files[0].id.str()] = files[0]
 				out << discord.InteractionOption{
@@ -252,20 +252,20 @@ fn (mut c Client) prefix_options(schema []OptionJson, args []string, msg discord
 		}
 		text := values[o.name] or { continue }
 		value := match o.kind {
-			option_string {
+			.string {
 				json2.encode(choice_value(o, text)!)
 			}
-			option_integer {
+			.integer {
 				if !text.is_int() {
 					return error('`${o.name}` needs a whole number')
 				}
 				text
 			}
-			option_number {
+			.number {
 				strconv.atof64(text) or { return error('`${o.name}` needs a number') }
 				text
 			}
-			option_boolean {
+			.boolean {
 				match text.to_lower() {
 					'true', 'yes', 'y', 'on', '1' { 'true' }
 					'false', 'no', 'n', 'off', '0' { 'false' }
@@ -277,12 +277,12 @@ fn (mut c Client) prefix_options(schema []OptionJson, args []string, msg discord
 					return error('`${o.name}` needs a mention or an ID')
 				}
 				is_role := text.starts_with('<@&')
-					|| (o.kind != option_user && c.cache.role(msg.guild_id or { discord.Snowflake{} }, discord.Snowflake.parse(id)!) != none)
-				if o.kind == option_role || (o.kind == option_mentionable && is_role) {
+					|| (o.kind != .user && c.cache.role(msg.guild_id or { discord.Snowflake{} }, discord.Snowflake.parse(id)!) != none)
+				if o.kind == .role || (o.kind == .mentionable && is_role) {
 					roles[id] = c.prefix_role(msg, id) or {
 						return error('`${o.name}`: no such role')
 					}
-				} else if o.kind == option_channel {
+				} else if o.kind == .channel {
 					channels[id] = c.channels.fetch(discord.Snowflake.parse(id)!) or {
 						return error('`${o.name}`: no such channel')
 					}

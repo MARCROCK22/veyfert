@@ -79,7 +79,7 @@ pub:
 	interactions_endpoint_url         ?string
 	role_connections_verification_url ?string
 	event_webhooks_url                ?string
-	event_webhooks_status             ?int
+	event_webhooks_status             ?EventWebhooksStatus
 	tags                              ?[]string
 	install_params                    ?RawJson
 	integration_types_config          ?RawJson
@@ -111,8 +111,8 @@ pub struct GuildCreate {
 pub struct InteractionOption {
 pub:
 	name    string
-	kind    int    @[json: 'type']
-	value   string @[raw] // the JSON text of a string, number or boolean
+	kind    ApplicationCommandOptionType @[json: 'type']
+	value   string                       @[raw] // the JSON text of a string, number or boolean
 	options []InteractionOption
 	focused bool
 }
@@ -121,12 +121,12 @@ pub struct InteractionData {
 pub:
 	id             Snowflake // commands
 	name           string
-	kind           int @[json: 'type']
+	kind           ApplicationCommandType @[json: 'type'] // commands
 	options        []InteractionOption
 	resolved       ?Resolved
 	target_id      ?Snowflake // the user or message a context menu command targets
 	custom_id      ?string    // components and modals
-	component_type ?int
+	component_type ?ComponentType
 	values         []string // what a select picked
 	components     ?RawJson // what a modal sent
 }
@@ -136,7 +136,7 @@ pub struct Interaction {
 pub:
 	id              Snowflake
 	application_id  Snowflake
-	kind            int @[json: 'type']
+	kind            InteractionType @[json: 'type']
 	data            ?InteractionData
 	guild_id        ?Snowflake
 	channel_id      ?Snowflake
@@ -220,7 +220,7 @@ pub:
 @[Event('RATE_LIMITED')]
 pub struct RateLimited {
 pub:
-	opcode      int
+	opcode      GatewayOpcode
 	retry_after f64
 	meta        RateLimitedMeta
 }
@@ -272,12 +272,11 @@ pub:
 	height       ?int
 }
 
-// Channel is any channel, thread included; `kind` is its ChannelTypes value. Options and
-// resolved data carry partial ones.
+// Channel is any channel, thread included. Options and resolved data carry partial ones.
 pub struct Channel {
 pub:
 	id                    Snowflake
-	kind                  int @[json: 'type']
+	kind                  ChannelType @[json: 'type']
 	guild_id              ?Snowflake
 	position              ?int
 	permission_overwrites []Overwrite
@@ -299,11 +298,11 @@ pub:
 	flags                 int
 }
 
-// Overwrite changes the permissions of a role (`kind` 0) or a member (1) in a channel.
+// Overwrite changes the permissions of a role or a member in a channel.
 pub struct Overwrite {
 pub:
 	id    Snowflake
-	kind  int @[json: 'type']
+	kind  OverwriteType @[json: 'type']
 	allow string
 	deny  string
 }
@@ -311,7 +310,7 @@ pub:
 pub struct ThreadMetadata {
 pub:
 	archived              bool
-	auto_archive_duration int
+	auto_archive_duration ThreadAutoArchiveDuration
 	archive_timestamp     string
 	locked                bool
 	invitable             ?bool
@@ -344,7 +343,7 @@ pub:
 	embeds            []Embed
 	pinned            bool
 	webhook_id        ?Snowflake
-	kind              int @[json: 'type']
+	kind              MessageType @[json: 'type']
 	flags             int
 	message_reference ?MessageReference
 	components        ?RawJson // as Discord sent them; build new ones with the constructors
@@ -373,7 +372,7 @@ pub:
 pub struct Webhook {
 pub:
 	id             Snowflake
-	kind           int @[json: 'type']
+	kind           WebhookType @[json: 'type']
 	guild_id       ?Snowflake
 	channel_id     ?Snowflake
 	name           ?string

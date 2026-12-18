@@ -170,18 +170,6 @@ pub:
 	value json2.Any
 }
 
-const option_sub_command = 1
-const option_sub_command_group = 2
-const option_string = 3
-const option_integer = 4
-const option_boolean = 5
-const option_user = 6
-const option_channel = 7
-const option_role = 8
-const option_mentionable = 9
-const option_number = 10
-const option_attachment = 11
-
 struct ChoiceJson {
 mut:
 	name               string
@@ -191,7 +179,7 @@ mut:
 
 struct OptionJson {
 mut:
-	kind                      int @[json: 'type']
+	kind                      discord.ApplicationCommandOptionType @[json: 'type']
 	name                      string
 	name_localizations        ?map[string]string
 	description               string
@@ -199,7 +187,7 @@ mut:
 	required                  bool
 	choices                   ?[]ChoiceJson
 	options                   ?[]OptionJson
-	channel_types             ?[]int
+	channel_types             ?[]discord.ChannelType
 	min_value                 ?int
 	max_value                 ?int
 	min_length                ?int
@@ -210,7 +198,7 @@ mut:
 
 struct CommandJson {
 mut:
-	kind                       int @[json: 'type']
+	kind                       discord.ApplicationCommandType @[json: 'type']
 	name                       string
 	name_localizations         ?map[string]string
 	description                string
@@ -218,9 +206,9 @@ mut:
 	options                    ?[]OptionJson
 	default_member_permissions ?string
 	nsfw                       bool
-	contexts                   ?[]int
-	integration_types          ?[]int
-	handler                    ?int // entry points: 1 the app's `run`, 2 Discord launches it
+	contexts                   ?[]discord.InteractionContextType
+	integration_types          ?[]discord.ApplicationIntegrationType
+	handler                    ?discord.EntryPointCommandHandlerType // entry points
 }
 
 struct Entry {
@@ -270,6 +258,11 @@ mut:
 	member_perms map[string]discord.Permissions // @[Perms] of each command, by its name
 }
 
+// invoker_key tells apart commands of different types that share a name.
+fn invoker_key(kind discord.ApplicationCommandType, path string) string {
+	return '${int(kind)}:${path}'
+}
+
 interface Invoker {
 	invoke(mut ctx CommandContext, options []discord.InteractionOption)
 	complete(mut ctx AutocompleteContext) !
@@ -288,31 +281,36 @@ pub fn (mut r Commands) add[T](proto T) {
 	mut prefix := true
 	mut locale := ''
 	mut app_handler := false
+	mut declared := false
 	$for a in T.attributes {
 		$if a is Declare {
-			cmd.kind = 1
+			declared = true
+			cmd.kind = .chat_input
 			cmd.name = a.name
 			cmd.description = a.description
 		} $else $if a is EntryPoint {
-			cmd.kind = 4
+			declared = true
+			cmd.kind = .primary_entry_point
 			cmd.name = a.name
 			cmd.description = a.description
 		} $else $if a is AppHandler {
 			app_handler = true
 		} $else $if a is UserMenu {
-			cmd.kind = 2
+			declared = true
+			cmd.kind = .user
 			cmd.name = a.name
 		} $else $if a is MessageMenu {
-			cmd.kind = 3
+			declared = true
+			cmd.kind = .message
 			cmd.name = a.name
 		} $else $if a is Perms {
 			cmd.default_member_permissions = parse_permissions(a.names).wire()
 		} $else $if a is Nsfw {
 			cmd.nsfw = true
 		} $else $if a is Contexts {
-			cmd.contexts = parse_names(a.names, ['guild', 'bot_dm', 'private_channel'])
+			cmd.contexts = parse_names[discord.InteractionContextType](a.names)
 		} $else $if a is Integrations {
-			cmd.integration_types = parse_names(a.names, ['guild_install', 'user_install'])
+			cmd.integration_types = parse_names[discord.ApplicationIntegrationType](a.names)
 		} $else $if a is Guilds {
 			guilds = a.ids.split(',').map(it.trim_space()).filter(it != '')
 		} $else $if a is Locale {
@@ -329,35 +327,35 @@ pub fn (mut r Commands) add[T](proto T) {
 			}
 		}
 	}
-	if cmd.kind == 0 {
+	if !declared {
 		panic('veyfert: ${T.name} needs @[veyfert.Declare(...)], @[veyfert.EntryPoint(...)], @[veyfert.UserMenu(...)] or @[veyfert.MessageMenu(...)]')
 	}
-	if cmd.kind == 4 {
+	if cmd.kind == .primary_entry_point {
 		if guilds.len > 0 {
 			panic('veyfert: the entry point command ${T.name} is global; it cannot have @[veyfert.Guilds]')
 		}
-		if r.entries.any(it.json.kind == 4) {
+		if r.entries.any(it.json.kind == .primary_entry_point) {
 			panic('veyfert: an app has one entry point command, and ${T.name} would be a second one')
 		}
-		cmd.handler = if app_handler { 1 } else { 2 }
+		cmd.handler = if app_handler { .app_handler } else { .discord_launch_activity }
 		prefix = false
 	}
 	if perms := cmd.default_member_permissions {
 		r.member_perms[cmd.name] = discord.Permissions.parse(perms)
 	}
 	// An entry point that Discord launches never reaches the bot, so it needs no `run`.
-	options := if cmd.kind == 4 && !app_handler {
+	options := if cmd.kind == .primary_entry_point && !app_handler {
 		[]OptionJson{}
 	} else {
 		r.node(proto, cmd.kind, cmd.name, []GuardFn{}, discord.no_permissions(), 0)
 	}
-	if cmd.kind == 1 {
+	if cmd.kind == .chat_input {
 		cmd.options = options
 	} else if options.len > 0 {
 		panic('veyfert: `${cmd.name}` cannot have options; only slash commands do')
 	}
 	validate_command(cmd)
-	if cmd.kind == 1 && prefix {
+	if cmd.kind == .chat_input && prefix {
 		for name in [cmd.name, ...aliases] {
 			if name in r.prefix_names {
 				panic('veyfert: the command name or alias `${name}` is used twice')
@@ -382,7 +380,7 @@ pub fn (mut r Commands) use[G Guard](g G) {
 
 // node registers the commands at `path` and below, and returns the options of `path`: its
 // subcommands and groups, or the options of its fields when it is a leaf.
-fn (mut r Commands) node[T](proto T, kind int, path string, inherited []GuardFn, inherited_perms discord.Permissions, depth int) []OptionJson {
+fn (mut r Commands) node[T](proto T, kind discord.ApplicationCommandType, path string, inherited []GuardFn, inherited_perms discord.Permissions, depth int) []OptionJson {
 	mut perms := inherited_perms
 	$for a in T.attributes {
 		$if a is BotPerms {
@@ -402,7 +400,7 @@ fn (mut r Commands) node[T](proto T, kind int, path string, inherited []GuardFn,
 		if !has_method[T]('run') {
 			panic('veyfert: command `${path}` (${T.name}) needs a `run` method or @[veyfert.Sub] fields')
 		}
-		key := '${kind}:${path}'
+		key := invoker_key(kind, path)
 		if key in r.invokers {
 			panic('veyfert: command `${path}` is registered twice')
 		}
@@ -436,13 +434,9 @@ fn (mut r Commands) node[T](proto T, kind int, path string, inherited []GuardFn,
 					name, description := declared(child)
 					child_options := r.node(child, kind, '${path} ${name}', guards, perms,
 						depth + 1)
-					group := child_options.any(it.kind == option_sub_command)
+					group := child_options.any(it.kind == .sub_command)
 					subs << OptionJson{
-						kind:        if group {
-							option_sub_command_group
-						} else {
-							option_sub_command
-						}
+						kind:        if group { .sub_command_group } else { .sub_command }
 						name:        name
 						description: description
 						options:     child_options
@@ -530,30 +524,30 @@ fn option_schema[T](proto T) []OptionJson {
 				}
 				o.description = a.text
 				$if field.is_enum {
-					o.kind = option_string
+					o.kind = .string
 					$if field.is_option {
 						o.choices = enum_choices_opt(proto.$(field.name))
 					} $else {
 						o.choices = enum_choices(proto.$(field.name))
 					}
 				} $else $if field.typ is string || field.typ is ?string {
-					o.kind = option_string
+					o.kind = .string
 				} $else $if field.typ is int || field.typ is ?int || field.typ is i64 || field.typ is ?i64 {
-					o.kind = option_integer
+					o.kind = .integer
 				} $else $if field.typ is f64 || field.typ is ?f64 {
-					o.kind = option_number
+					o.kind = .number
 				} $else $if field.typ is bool || field.typ is ?bool {
-					o.kind = option_boolean
+					o.kind = .boolean
 				} $else $if field.typ is discord.User || field.typ is ?discord.User || field.typ is discord.Member || field.typ is ?discord.Member {
-					o.kind = option_user
+					o.kind = .user
 				} $else $if field.typ is discord.Channel || field.typ is ?discord.Channel {
-					o.kind = option_channel
+					o.kind = .channel
 				} $else $if field.typ is discord.Role || field.typ is ?discord.Role {
-					o.kind = option_role
+					o.kind = .role
 				} $else $if field.typ is discord.Mentionable || field.typ is ?discord.Mentionable {
-					o.kind = option_mentionable
+					o.kind = .mentionable
 				} $else $if field.typ is discord.Attachment || field.typ is ?discord.Attachment {
-					o.kind = option_attachment
+					o.kind = .attachment
 				} $else {
 					$compile_error('veyfert: unsupported option type; use string, int, i64, f64, bool, an enum, User, Member, Channel, Role, Mentionable, Attachment, or their ?T forms')
 				}
@@ -922,7 +916,7 @@ fn default_internal_error(mut ctx CommandContext, failure IError) ! {
 fn command_path(data discord.InteractionData) (string, []discord.InteractionOption) {
 	mut path := data.name
 	mut options := data.options.clone()
-	for options.len == 1 && options[0].kind in [option_sub_command, option_sub_command_group] {
+	for options.len == 1 && options[0].kind in [.sub_command, .sub_command_group] {
 		path += ' ${options[0].name}'
 		options = options[0].options
 	}
@@ -931,8 +925,12 @@ fn command_path(data discord.InteractionData) (string, []discord.InteractionOpti
 
 fn (mut c Client) run_command(i discord.Interaction, inline &InlineReply) {
 	data := i.data or { return }
-	path, options := if data.kind == 1 { command_path(data) } else { data.name, data.options }
-	invoker := c.commands.invokers['${data.kind}:${path}'] or {
+	path, options := if data.kind == .chat_input {
+		command_path(data)
+	} else {
+		data.name, data.options
+	}
+	invoker := c.commands.invokers[invoker_key(data.kind, path)] or {
 		c.logger.warn('interaction for unknown command `${path}`')
 		return
 	}
@@ -950,7 +948,7 @@ fn (mut c Client) run_command(i discord.Interaction, inline &InlineReply) {
 fn (mut c Client) run_autocomplete(i discord.Interaction, inline &InlineReply) {
 	data := i.data or { return }
 	path, options := command_path(data)
-	invoker := c.commands.invokers['1:${path}'] or { return }
+	invoker := c.commands.invokers[invoker_key(.chat_input, path)] or { return }
 	mut focused := discord.InteractionOption{}
 	for o in options {
 		if o.focused {
@@ -1081,21 +1079,25 @@ fn parse_permissions(names string) discord.Permissions {
 	return discord.Permissions.from_names(names) or { panic('veyfert: ${err}: in `${names}`') }
 }
 
-// parse_names maps comma-separated names to their positions in `all`.
-fn parse_names(names string, all []string) []int {
-	mut out := []int{}
-	for name in names.split(',').map(it.trim_space()).filter(it != '') {
-		i := all.index(name)
-		if i < 0 {
+// parse_names reads comma-separated names of an enum's values.
+fn parse_names[E](names string) []E {
+	mut out := []E{}
+	// In a generic function the list has to be a variable (vlang/v#34972).
+	given := names.split(',').map(it.trim_space()).filter(it != '')
+	for name in given {
+		out << E.from_string(name) or {
+			mut all := []string{}
+			$for value in E.values {
+				all << value.name
+			}
 			panic('veyfert: unknown name `${name}`; use ${all.join(', ')}')
 		}
-		out << i
 	}
 	return out
 }
 
-fn parse_channel_types(types string) []int {
-	mut out := []int{}
+fn parse_channel_types(types string) []discord.ChannelType {
+	mut out := []discord.ChannelType{}
 	for t in types.split(',').map(it.trim_space()).filter(it != '') {
 		out << discord.channel_type(t) or { panic('veyfert: unknown channel type `${t}`') }
 	}
@@ -1103,7 +1105,7 @@ fn parse_channel_types(types string) []int {
 }
 
 fn validate_command(c CommandJson) {
-	if c.kind == 1 || c.kind == 4 {
+	if c.kind in [.chat_input, .primary_entry_point] {
 		check_name('command', c.name)
 		check_description('command `${c.name}`', c.description)
 	} else {

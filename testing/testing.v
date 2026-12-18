@@ -14,6 +14,7 @@ import json2
 import sync
 import time
 import veyfert
+import veyfert.discord
 import veyfert.testing.ws
 import veyfert.rest
 
@@ -113,7 +114,7 @@ pub fn client(gateway ?&Gateway, transport &Transport) &veyfert.Client {
 }
 
 struct Op {
-	op int
+	op discord.GatewayOpcode
 }
 
 // Gateway plays Discord's side of the gateway on 127.0.0.1:port: it says HELLO, answers
@@ -126,7 +127,7 @@ pub struct Gateway {
 mut:
 	mu   &sync.Mutex = sync.new_mutex()
 	conn &ws.Conn    = unsafe { nil }
-	ops  []int
+	ops  []discord.GatewayOpcode
 	seq  int
 }
 
@@ -139,7 +140,7 @@ pub fn start_gateway(port int, guilds []string) !&Gateway {
 		gw.mu.lock()
 		gw.conn = &c
 		gw.mu.unlock()
-		c.write_string('{"op":10,"d":{"heartbeat_interval":1000}}')!
+		c.write_string('{"op":${int(discord.GatewayOpcode.hello)},"d":{"heartbeat_interval":1000}}')!
 	}, fn [mut gw] (mut c ws.Conn, text string) ! {
 		gw.answer(mut c, text)!
 	})!
@@ -156,17 +157,17 @@ fn (mut g Gateway) answer(mut c ws.Conn, text string) ! {
 	g.ops << op.op
 	g.mu.unlock()
 	match op.op {
-		1 {
-			c.write_string('{"op":11}')!
+		.heartbeat {
+			c.write_string('{"op":${int(discord.GatewayOpcode.heartbeat_ack)}}')!
 		}
-		2 {
+		.identify {
 			ids := g.guilds.map('{"id":"${it}","unavailable":true}').join(',')
 			g.send_dispatch(mut c, 'READY', '{"session_id":"s1","resume_gateway_url":"${g.url()}","user":{"id":"1","username":"bot","bot":true},"application":{"id":"1"},"guilds":[${ids}]}')!
 			for id in g.guilds {
 				g.send_dispatch(mut c, 'GUILD_CREATE', '{"id":"${id}","name":"Guild ${id}","owner_id":"2","member_count":1,"roles":[{"id":"${id}","name":"@everyone","permissions":"0"}],"members":[{"user":{"id":"1","username":"bot","bot":true},"roles":[]}],"channels":[{"id":"${id}0","type":0,"name":"general"}]}')!
 			}
 		}
-		6 {
+		.resume {
 			g.send_dispatch(mut c, 'RESUMED', '{}')!
 		}
 		else {}
@@ -178,7 +179,7 @@ fn (mut g Gateway) send_dispatch(mut c ws.Conn, name string, data string) ! {
 	g.seq++
 	seq := g.seq
 	g.mu.unlock()
-	c.write_string('{"op":0,"s":${seq},"t":"${name}","d":${data}}')!
+	c.write_string('{"op":${int(discord.GatewayOpcode.dispatch)},"s":${seq},"t":"${name}","d":${data}}')!
 }
 
 // dispatch sends an event to the connected client.
@@ -208,7 +209,7 @@ pub fn (mut g Gateway) close(code int) {
 }
 
 // received returns the op of every payload the client sent, in order.
-pub fn (mut g Gateway) received() []int {
+pub fn (mut g Gateway) received() []discord.GatewayOpcode {
 	g.mu.lock()
 	defer {
 		g.mu.unlock()
@@ -220,7 +221,7 @@ pub fn (mut g Gateway) received() []int {
 pub fn (mut g Gateway) wait_identified(timeout time.Duration) bool {
 	deadline := time.now().add(timeout)
 	for time.now() < deadline {
-		if 2 in g.received() {
+		if discord.GatewayOpcode.identify in g.received() {
 			time.sleep(100 * time.millisecond)
 			return true
 		}

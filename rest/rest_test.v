@@ -246,7 +246,7 @@ fn test_errors_carry_the_discord_code_and_hide_tokens() {
 	}])
 	rc.request(.delete, '/webhooks/1/secret-token/messages/2') or {
 		e := err as DiscordError
-		assert e.error_code == 10008
+		assert e.error_code == .unknown_message && e.code() == 10008
 		assert e.message == 'Unknown Message'
 		assert !e.msg().contains('secret-token')
 		assert e.route == '/webhooks/1/:token/messages/2'

@@ -101,7 +101,7 @@ fn attachments_payload(opts MessageOptions) ?[]AttachmentPayload {
 }
 
 struct Callback[T] {
-	kind int @[json: 'type']
+	kind discord.InteractionCallbackType @[json: 'type']
 	data T
 }
 
@@ -171,7 +171,7 @@ pub fn (ctx &InteractionContext) target_message() ?discord.Message {
 	return ctx.resolved().messages[id.str()] or { return none }
 }
 
-fn (mut ctx InteractionContext) callback[T](kind int, data T, files []discord.File) ! {
+fn (mut ctx InteractionContext) callback[T](kind discord.InteractionCallbackType, data T, files []discord.File) ! {
 	body := json2.encode(Callback[T]{ kind: kind, data: data })
 	if !isnil(ctx.inline) {
 		if ctx.inline.answer(body, files) {
@@ -179,13 +179,13 @@ fn (mut ctx InteractionContext) callback[T](kind int, data T, files []discord.Fi
 		}
 		// The HTTP response already deferred the interaction: an answer edits that defer.
 		match kind {
-			4, 7 {
+			.channel_message_with_source, .update_message {
 				ctx.client.rest.request(.patch, '${ctx.webhook_path()}/messages/@original',
 					body:  json2.encode(data)
 					files: files
 				)!
 			}
-			5, 6 {}
+			.deferred_channel_message_with_source, .deferred_update_message {}
 			else {
 				return error('veyfert: too late for this answer; the HTTP response deferred the interaction')
 			}
@@ -216,7 +216,7 @@ pub fn (mut ctx InteractionContext) write(opts MessageOptions) ! {
 			reply_to:  msg.id
 		})!
 	} else {
-		ctx.callback(4, message_payload(opts)!, opts.files)!
+		ctx.callback(.channel_message_with_source, message_payload(opts)!, opts.files)!
 	}
 	ctx.replied = true
 }
@@ -232,7 +232,7 @@ pub fn (mut ctx InteractionContext) launch_activity() ! {
 	if ctx.replied {
 		return error('veyfert: this interaction was already answered')
 	}
-	ctx.callback(12, NoData{}, [])!
+	ctx.callback(.launch_activity, NoData{}, [])!
 	ctx.replied = true
 }
 
@@ -244,7 +244,13 @@ pub fn (mut ctx InteractionContext) defer_reply(ephemeral bool) ! {
 	if msg := ctx.message {
 		ctx.client.channels.typing(msg.channel_id)!
 	} else {
-		ctx.callback(5, MessagePayload{ flags: if ephemeral { 64 } else { none } }, [])!
+		ctx.callback(.deferred_channel_message_with_source, MessagePayload{
+			flags: if ephemeral {
+				discord.message_flag_ephemeral
+			} else {
+				none
+			}
+		}, [])!
 	}
 	ctx.replied = true
 	ctx.deferred = true
@@ -363,6 +369,6 @@ struct AutocompleteData {
 
 // respond shows up to 25 suggestions.
 pub fn (mut ctx AutocompleteContext) respond(choices []Choice) ! {
-	ctx.callback(8, AutocompleteData{ choices: choices#[..25] }, [])!
+	ctx.callback(.application_command_autocomplete_result, AutocompleteData{ choices: choices#[..25] }, [])!
 	ctx.replied = true
 }

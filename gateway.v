@@ -11,9 +11,14 @@ import time
 import veyfert.discord
 
 // Close codes after which reconnecting cannot succeed: bad token, shard, API version or intents.
-const fatal_close_codes = [4004, 4010, 4011, 4012, 4013, 4014]
+const fatal_close_codes = [discord.GatewayCloseCode.authentication_failed, .invalid_shard,
+	.sharding_required, .invalid_api_version, .invalid_intents, .disallowed_intents].map(int(it))
 // Close codes after which the session cannot be resumed, so the shard identifies again.
-const reset_close_codes = [1000, 4001, 4007, 4009]
+const reset_close_codes = [close_normal, int(discord.GatewayCloseCode.unknown_opcode),
+	int(discord.GatewayCloseCode.invalid_seq), int(discord.GatewayCloseCode.session_timed_out)]
+// WebSocket's codes for a clean close, and for a connection lost without one.
+const close_normal = 1000
+const close_abnormal = 1006
 // A shard closes its own connection with this code to keep the session resumable.
 const close_resumable = 4000
 const hello_timeout = 30 * time.second
@@ -21,7 +26,7 @@ const hello_timeout = 30 * time.second
 const sends_per_minute = 116
 
 struct GatewayEnvelope {
-	op int
+	op discord.GatewayOpcode
 	s  ?int
 	t  ?string
 	d  string @[raw]
@@ -54,7 +59,7 @@ struct ResumeData {
 }
 
 struct Payload[T] {
-	op int
+	op discord.GatewayOpcode
 	d  T
 }
 
@@ -212,7 +217,7 @@ fn (mut s Shard) session(resuming bool) ! {
 	s.ready = false
 	s.acked = true
 	// Stays as is when the connection drops without a close frame.
-	s.close_code = 1006
+	s.close_code = close_abnormal
 	s.close_reason = 'connection lost'
 	s.close_reported = false
 	s.read_failed = false
@@ -261,16 +266,16 @@ fn (mut s Shard) handle(generation int, msg &websocket.Message) ! {
 	}
 	env := json2.decode[GatewayEnvelope](text)!
 	match env.op {
-		0 { // DISPATCH
+		.dispatch {
 			s.on_dispatch(env)!
 		}
-		1 { // HEARTBEAT, requested by Discord
+		.heartbeat { // requested by Discord
 			s.beat(generation)!
 		}
-		7 { // RECONNECT
+		.reconnect {
 			s.drop(generation, 'Discord requested a reconnect')
 		}
-		9 { // INVALID_SESSION; `d` tells whether the session can be resumed
+		.invalid_session { // `d` tells whether the session can be resumed
 			if env.d.trim_space() != 'true' {
 				s.reset_session()
 				s.mu.lock()
@@ -279,7 +284,7 @@ fn (mut s Shard) handle(generation int, msg &websocket.Message) ! {
 			}
 			s.drop(generation, 'invalid session')
 		}
-		10 { // HELLO
+		.hello {
 			hello := json2.decode[HelloPayload](env.d)!
 			s.mu.lock()
 			s.got_hello = true
@@ -292,7 +297,7 @@ fn (mut s Shard) handle(generation int, msg &websocket.Message) ! {
 				s.send_identify(generation)!
 			}
 		}
-		11 { // HEARTBEAT_ACK
+		.heartbeat_ack {
 			s.mu.lock()
 			s.acked = true
 			s.latency = time.Duration(time.sys_mono_now() - s.sent_at)
@@ -444,7 +449,7 @@ fn (mut s Shard) take_over() {
 fn (mut s Shard) send_identify(generation int) ! {
 	c := s.client
 	s.write(generation, json2.encode(Payload[IdentifyData]{
-		op: 2
+		op: .identify
 		d:  IdentifyData{
 			token:      c.rest.token
 			intents:    int(c.intents)
@@ -468,7 +473,7 @@ fn (mut s Shard) send_resume(generation int) ! {
 		seq:        s.seq
 	}
 	s.mu.unlock()
-	s.write(generation, json2.encode(Payload[ResumeData]{ op: 6, d: data }))!
+	s.write(generation, json2.encode(Payload[ResumeData]{ op: .resume, d: data }))!
 }
 
 fn (mut s Shard) beat(generation int) ! {
@@ -478,7 +483,7 @@ fn (mut s Shard) beat(generation int) ! {
 	s.sent_at = time.sys_mono_now()
 	s.mu.unlock()
 	d := if seq >= 0 { seq.str() } else { 'null' }
-	s.write(generation, '{"op":1,"d":${d}}')!
+	s.write(generation, '{"op":${int(discord.GatewayOpcode.heartbeat)},"d":${d}}')!
 }
 
 // heartbeat_loop beats every `interval_ms` and drops a connection whose last beat was not

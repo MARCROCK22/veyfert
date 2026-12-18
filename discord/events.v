@@ -14,15 +14,15 @@ pub:
 	owner_id                   Snowflake
 	afk_channel_id             ?Snowflake
 	afk_timeout                int
-	verification_level         int
+	verification_level         VerificationLevel
 	features                   []string
-	premium_tier               int
+	premium_tier               PremiumTier
 	premium_subscription_count ?int
 	preferred_locale           string
 	system_channel_id          ?Snowflake
 	rules_channel_id           ?Snowflake
 	vanity_url_code            ?string
-	nsfw_level                 int
+	nsfw_level                 NsfwLevel
 	unavailable                bool
 	// Only in GUILD_CREATE. The cache keeps them apart, so cached guilds have them empty.
 	joined_at       ?string
@@ -57,8 +57,8 @@ pub:
 	name        string
 	description ?string
 	tags        string
-	kind        int @[json: 'type']
-	format_type int
+	kind        StickerType @[json: 'type']
+	format_type StickerFormatType
 	available   bool
 	guild_id    ?Snowflake
 }
@@ -77,7 +77,7 @@ pub:
 pub struct PresenceActivity {
 pub:
 	name    string
-	kind    int @[json: 'type']
+	kind    ActivityType @[json: 'type']
 	url     ?string
 	state   ?string
 	details ?string
@@ -115,7 +115,7 @@ pub:
 	guild_id      Snowflake
 	channel_id    Snowflake
 	topic         string
-	privacy_level int
+	privacy_level StagePrivacyLevel
 }
 
 @[Event('GUILD_UPDATE')]

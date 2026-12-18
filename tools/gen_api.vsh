@@ -25,6 +25,12 @@ struct TypeRef {
 	typ      string
 	nullable bool
 	raw      bool
+	number   bool // an integer enum, or a list of one: text takes its number
+}
+
+// text_of is the V expression that writes the value `v` in a path, a query or a form.
+fn (t TypeRef) text_of(v string) string {
+	return if t.number { 'int(${v}).str()' } else { '${v}.str()' }
 }
 
 struct Field {
@@ -161,12 +167,18 @@ fn (g &Gen) ref_type(name string) TypeRef {
 	}
 	sch := obj(g.all[name] or { return raw_ref(false) })
 	if is_enum(sch) {
-		// Fields keep the wire type: Discord adds enum values, and json2 rejects unknown ones.
 		if 'integer' in types_of(sch) {
+			if text(key(sch, 'format')) == 'int64' {
+				return TypeRef{
+					typ: 'i64'
+				}
+			}
 			return TypeRef{
-				typ: if text(key(sch, 'format')) == 'int64' { 'i64' } else { 'int' }
+				typ:    g.enum_name(name)
+				number: true
 			}
 		}
+		// String enums stay text: Discord adds values, and json2 rejects the ones it does not know.
 		return TypeRef{
 			typ: 'string'
 		}
@@ -177,6 +189,10 @@ fn (g &Gen) ref_type(name string) TypeRef {
 		}
 	}
 	return raw_ref(false)
+}
+
+fn (g &Gen) enum_name(name string) string {
+	return if name in g.taken { '${name}Enum' } else { name }
 }
 
 fn (g &Gen) type_of(o map[string]json2.Any) TypeRef {
@@ -235,7 +251,11 @@ fn (g &Gen) type_of(o map[string]json2.Any) TypeRef {
 			if item.raw {
 				return raw_ref(nullable)
 			}
-			'[]${item.typ}'
+			return TypeRef{
+				typ:      '[]${item.typ}'
+				nullable: nullable
+				number:   item.number
+			}
 		}
 		'object' {
 			if 'additionalProperties' in o {
@@ -274,7 +294,8 @@ fn (g &Gen) query_type(o map[string]json2.Any) TypeRef {
 			return raw_ref(false)
 		}
 		return TypeRef{
-			typ: '[]${item.typ}'
+			typ:    '[]${item.typ}'
+			number: item.number
 		}
 	}
 	return g.type_of(o)
@@ -434,7 +455,7 @@ for name, sch in g.all {
 	if !is_enum(o) || 'integer' !in types_of(o) {
 		continue
 	}
-	vname := if name in g.taken { '${name}Enum' } else { name }
+	vname := g.enum_name(name)
 	mut members := []string{}
 	mut seen := map[string]bool{}
 	mut values := map[i64]bool{}
@@ -465,6 +486,9 @@ for name, sch in g.all {
 	}
 	if duplicate {
 		models.writeln('@[_allow_multiple_values]')
+	}
+	if !wide {
+		models.writeln('@[json_as_number]')
 	}
 	models.writeln('pub enum ${vname}${if wide { ' as i64' } else { '' }} {\n${members.join('\n')}\n}\n')
 	enums++
@@ -619,12 +643,12 @@ for path, item in obj(key(spec, 'paths')) {
 				'\tparts := map[string]string{}'
 			}
 			for f in plain {
-				value := if f.t.typ == 'string' { 'v' } else { 'v.str()' }
+				value := if f.t.typ == 'string' { 'v' } else { f.t.text_of('v') }
 				if f.json in parts_required && !f.t.nullable {
 					direct := if f.t.typ == 'string' {
 						'form.${f.name}'
 					} else {
-						'form.${f.name}.str()'
+						f.t.text_of('form.${f.name}')
 					}
 					form_lines << "\tparts['${f.json}'] = ${direct}"
 				} else {
@@ -665,7 +689,11 @@ for path, item in obj(key(spec, 'paths')) {
 			rest.writeln('\tmut q := []string{}')
 			for f in query {
 				if f.t.typ.starts_with('[]') {
-					each := if f.t.typ == '[]string' { 'urllib.query_escape(v)' } else { 'v.str()' }
+					each := if f.t.typ == '[]string' {
+						'urllib.query_escape(v)'
+					} else {
+						f.t.text_of('v')
+					}
 					rest.writeln("\tfor v in opts.${f.name} {\n\t\tq << '${f.json}=\${${each}}'\n\t}")
 					continue
 				}
@@ -674,7 +702,7 @@ for path, item in obj(key(spec, 'paths')) {
 				value := if f.t.typ == 'string' {
 					'urllib.query_escape(${source})'
 				} else {
-					'${source}.str()'
+					f.t.text_of(source)
 				}
 				if optional {
 					rest.writeln("\tif v := opts.${f.name} {\n\t\tq << '${f.json}=\${${value}}'\n\t}")

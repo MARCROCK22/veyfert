@@ -665,7 +665,7 @@ pub struct ListMessageReactionsByEmojiOptions {
 pub:
 	after ?discord.Snowflake
 	limit ?int
-	kind  ?int @[json: 'type']
+	kind  ?ReactionTypes @[json: 'type']
 }
 
 // list_message_reactions_by_emoji: GET /channels/{channel_id}/messages/{message_id}/reactions/{emoji_name}
@@ -678,7 +678,7 @@ pub fn (mut a Api) list_message_reactions_by_emoji(channel_id discord.Snowflake,
 		q << 'limit=${v.str()}'
 	}
 	if v := opts.kind {
-		q << 'type=${v.str()}'
+		q << 'type=${int(v).str()}'
 	}
 	text := a.http.request(.get,
 		'/channels/${channel_id}/messages/${message_id}/reactions/${urllib.path_escape(emoji_name)}',
@@ -1266,7 +1266,7 @@ pub struct ListGuildAuditLogEntriesOptions {
 pub:
 	user_id     ?discord.Snowflake
 	target_id   ?discord.Snowflake
-	action_type ?int
+	action_type ?AuditLogActionTypes
 	before      ?discord.Snowflake
 	after       ?discord.Snowflake
 	limit       ?int
@@ -1282,7 +1282,7 @@ pub fn (mut a Api) list_guild_audit_log_entries(guild_id discord.Snowflake, opts
 		q << 'target_id=${v.str()}'
 	}
 	if v := opts.action_type {
-		q << 'action_type=${v.str()}'
+		q << 'action_type=${int(v).str()}'
 	}
 	if v := opts.before {
 		q << 'before=${v.str()}'

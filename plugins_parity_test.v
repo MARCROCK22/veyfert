@@ -26,16 +26,16 @@ fn recording_client() (&Client, &Recorder) {
 	return c, rec
 }
 
-fn interaction(kind int, data string) string {
-	return '{"id":"10","application_id":"20","type":${kind},"token":"tok","guild_id":"30","channel_id":"40","member":{"user":{"id":"7","username":"ana"},"roles":[],"permissions":"0"},"message":{"id":"55","channel_id":"40","content":""},"data":${data}}'
+fn interaction(kind discord.InteractionType, data string) string {
+	return '{"id":"10","application_id":"20","type":${int(kind)},"token":"tok","guild_id":"30","channel_id":"40","member":{"user":{"id":"7","username":"ana"},"roles":[],"permissions":"0"},"message":{"id":"55","channel_id":"40","content":""},"data":${data}}'
 }
 
 fn slash(name string) string {
-	return interaction(2, '{"id":"1","name":"${name}","type":1}')
+	return interaction(.application_command, '{"id":"1","name":"${name}","type":1}')
 }
 
 fn click(custom_id string) string {
-	return interaction(3, '{"custom_id":"${custom_id}","component_type":2}')
+	return interaction(.message_component, '{"custom_id":"${custom_id}","component_type":2}')
 }
 
 @[heap]
@@ -655,7 +655,7 @@ fn (f Find) autocomplete(mut ctx AutocompleteContext) ! {
 }
 
 fn typing(value string) string {
-	return interaction(4, '{"id":"1","name":"find","type":1,"options":[{"name":"topic","type":3,"value":"${value}","focused":true}]}')
+	return interaction(.application_command_autocomplete, '{"id":"1","name":"find","type":1,"options":[{"name":"topic","type":3,"value":"${value}","focused":true}]}')
 }
 
 fn test_autocomplete_wrappers_run_around_the_handler_or_answer_instead() {

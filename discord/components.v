@@ -127,7 +127,7 @@ pub:
 	required       ?bool
 	options        ?[]SelectOption
 	default_values ?[]DefaultValue
-	channel_types  ?[]int
+	channel_types  ?[]ChannelType
 	value          ?string
 	min_length     ?int
 	max_length     ?int
@@ -247,7 +247,7 @@ pub:
 	required       ?bool          // in modals
 	options        []SelectOption // string selects
 	default_values []DefaultValue // user, role, mentionable and channel selects
-	channel_types  []int          // channel selects
+	channel_types  []ChannelType  // channel selects
 	id             ?int
 }
 
@@ -499,7 +499,7 @@ pub:
 	answers           []PollAnswer
 	allow_multiselect bool
 	duration          int // hours, 1 to 768
-	layout_type       ?int
+	layout_type       ?PollLayoutType
 }
 
 pub struct PollAnswer {
@@ -537,30 +537,6 @@ pub:
 	users        ?[]Snowflake
 	roles        ?[]Snowflake
 	replied_user ?bool
-}
-
-const channel_type_names = {
-	'guild_text':          0
-	'dm':                  1
-	'guild_voice':         2
-	'group_dm':            3
-	'guild_category':      4
-	'guild_announcement':  5
-	'announcement_thread': 10
-	'public_thread':       11
-	'private_thread':      12
-	'guild_stage_voice':   13
-	'guild_directory':     14
-	'guild_forum':         15
-	'guild_media':         16
-}
-
-// channel_type reads a channel type by name, such as 'guild_text', or by number.
-pub fn channel_type(name string) ?int {
-	if name.is_int() {
-		return name.int()
-	}
-	return channel_type_names[name] or { return none }
 }
 
 pub struct Embed {

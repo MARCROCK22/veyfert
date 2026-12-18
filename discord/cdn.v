@@ -168,8 +168,8 @@ fn emoji_url(id Snowflake, animated bool, opts ImageOptions) string {
 // url is the sticker's file: png (also for APNG), gif, or json for Lottie stickers.
 pub fn (s Sticker) url() string {
 	format := match s.format_type {
-		3 { 'json' }
-		4 { 'gif' }
+		.lottie { 'json' }
+		.gif { 'gif' }
 		else { 'png' }
 	}
 	// Discord serves GIF stickers from its media proxy.

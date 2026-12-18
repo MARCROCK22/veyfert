@@ -222,7 +222,7 @@ pub fn (mut ch ChannelShorter) list(guild_id discord.Snowflake, opts FetchOption
 pub struct ChannelOptions {
 pub:
 	name                  ?string
-	kind                  ?int @[json: 'type'] // a channel type; text when creating without it
+	kind                  ?discord.ChannelType @[json: 'type'] // text when creating without it
 	topic                 ?string
 	nsfw                  ?bool
 	parent_id             ?discord.Snowflake
@@ -264,7 +264,7 @@ pub fn (mut ch ChannelShorter) typing(id discord.Snowflake) ! {
 }
 
 struct OverwriteBody {
-	kind  int @[json: 'type']
+	kind  discord.OverwriteType @[json: 'type']
 	allow string
 	deny  string
 }
@@ -552,8 +552,8 @@ mut:
 @[params]
 pub struct ThreadOptions {
 pub:
-	kind                  ?int @[json: 'type'] // 11 public (default), 12 private
-	auto_archive_duration ?int // minutes: 60, 1440, 4320 or 10080
+	kind                  ?discord.ChannelType @[json: 'type'] // public_thread (default) or private_thread
+	auto_archive_duration ?discord.ThreadAutoArchiveDuration
 	invitable             ?bool
 	rate_limit_per_user   ?int
 	reason                string @[skip] // written to the audit log

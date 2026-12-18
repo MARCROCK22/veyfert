@@ -94,5 +94,5 @@ fn test_presence_payload_matches_the_gateway_shape() {
 			kind: .listening
 		}]
 	}
-	assert json2.encode(Payload[PresencePayload]{ op: 3, d: gateway_presence(p) }) == '{"op":3,"d":{"since":null,"activities":[{"name":"V","type":2}],"status":"online","afk":false}}'
+	assert json2.encode(Payload[PresencePayload]{ op: .presence_update, d: gateway_presence(p) }) == '{"op":3,"d":{"since":null,"activities":[{"name":"V","type":2}],"status":"online","afk":false}}'
 }

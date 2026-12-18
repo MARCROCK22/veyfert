@@ -808,14 +808,14 @@ pub fn (mut c Cache) permissions(guild_id discord.Snowflake, user_id discord.Sno
 	for o in ch.permission_overwrites {
 		if o.id == guild_id {
 			perms = (perms & ~u64(discord.Permissions.parse(o.deny))) | u64(discord.Permissions.parse(o.allow))
-		} else if o.kind == 0 && o.id in roles {
+		} else if o.kind == .role && o.id in roles {
 			allowed |= u64(discord.Permissions.parse(o.allow))
 			denied |= u64(discord.Permissions.parse(o.deny))
 		}
 	}
 	perms = (perms & ~denied) | allowed
 	for o in ch.permission_overwrites {
-		if o.kind == 1 && o.id == user_id {
+		if o.kind == .member && o.id == user_id {
 			perms = (perms & ~u64(discord.Permissions.parse(o.deny))) | u64(discord.Permissions.parse(o.allow))
 		}
 	}

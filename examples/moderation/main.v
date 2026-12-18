@@ -137,7 +137,7 @@ mut:
 fn (u Unban) run(mut ctx veyfert.CommandContext) ! {
 	guild_id := ctx.guild_id() or { return }
 	ctx.client.members.unban(guild_id, u.user.id, audit(ctx, u.reason or { 'No reason given' })) or {
-		if err is rest.DiscordError && err.error_code == 10026 {
+		if err is rest.DiscordError && err.error_code == .unknown_ban {
 			return refuse('${u.user.username} is not banned.')
 		}
 		return err
@@ -457,7 +457,7 @@ fn main() {
 	bot.commands.defaults.on_run_error = fn (mut ctx veyfert.CommandContext, failure IError) ! {
 		text := if failure is Refusal {
 			failure.text
-		} else if failure is rest.DiscordError && failure.error_code == 50013 {
+		} else if failure is rest.DiscordError && failure.error_code == .missing_permissions {
 			'Discord says I am missing permissions for that here.'
 		} else {
 			ctx.client.logger.error('/${ctx.path}: ${failure}')

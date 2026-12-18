@@ -26,12 +26,12 @@ fn recording_client() (&Client, &Recorder) {
 	return c, rec
 }
 
-fn interaction(kind int, user string, data string) string {
-	return '{"id":"10","application_id":"20","type":${kind},"token":"tok","guild_id":"30","channel_id":"40","member":{"user":{"id":"${user}","username":"u${user}"},"roles":[],"permissions":"0"},"message":{"id":"55","channel_id":"40","content":""},"data":${data}}'
+fn interaction(kind discord.InteractionType, user string, data string) string {
+	return '{"id":"10","application_id":"20","type":${int(kind)},"token":"tok","guild_id":"30","channel_id":"40","member":{"user":{"id":"${user}","username":"u${user}"},"roles":[],"permissions":"0"},"message":{"id":"55","channel_id":"40","content":""},"data":${data}}'
 }
 
 fn click(user string, custom_id string) string {
-	return interaction(3, user, '{"custom_id":"${custom_id}","component_type":2}')
+	return interaction(.message_component, user, '{"custom_id":"${custom_id}","component_type":2}')
 }
 
 @[heap]
@@ -102,9 +102,9 @@ fn test_a_modal_opens_with_a_dynamic_id_and_a_regex_routes_its_submission() {
 	mut c, rec := recording_client()
 	c.commands.add(Ask{})
 	c.modals.add(BanForm{})
-	c.handle_interaction(interaction(2, '7', '{"id":"1","name":"ask","type":1}'))
+	c.handle_interaction(interaction(.application_command, '7', '{"id":"1","name":"ask","type":1}'))
 	assert rec.requests.last().body.contains('"custom_id":"ban:42"')
-	c.handle_interaction(interaction(5, '7', '{"custom_id":"ban:42","components":[{"type":1,"components":[{"type":4,"custom_id":"reason","value":"spam"}]}]}'))
+	c.handle_interaction(interaction(.modal_submit, '7', '{"custom_id":"ban:42","components":[{"type":1,"components":[{"type":4,"custom_id":"reason","value":"spam"}]}]}'))
 	assert rec.requests.last().body.contains('"content":"ban:42: spam"')
 }
 
@@ -171,7 +171,7 @@ fn test_collect_components_takes_the_authors_clicks_from_the_handlers() ! {
 	mut c, _ := recording_client()
 	mut log := &Log{}
 	mut ctx := &InteractionContext{
-		interaction: json2.decode[discord.Interaction](interaction(2, '7', '{"id":"1","name":"page","type":1}'))!
+		interaction: json2.decode[discord.Interaction](interaction(.application_command, '7', '{"id":"1","name":"page","type":1}'))!
 		client:      c
 	}
 	t := spawn fn [mut ctx, mut log] () CollectStop {

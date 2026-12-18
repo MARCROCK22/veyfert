@@ -34,12 +34,12 @@ fn recording_client() (&Client, &Recorder) {
 }
 
 // interaction builds an INTERACTION_CREATE from a member of guild 30.
-fn interaction(kind int, data string, app_permissions string) string {
-	return '{"id":"10","application_id":"20","type":${kind},"token":"tok","app_permissions":"${app_permissions}","guild_id":"30","channel_id":"40","member":{"user":{"id":"7","username":"ana"},"roles":[],"permissions":"0"},"data":${data}}'
+fn interaction(kind discord.InteractionType, data string, app_permissions string) string {
+	return '{"id":"10","application_id":"20","type":${int(kind)},"token":"tok","app_permissions":"${app_permissions}","guild_id":"30","channel_id":"40","member":{"user":{"id":"7","username":"ana"},"roles":[],"permissions":"0"},"data":${data}}'
 }
 
 fn command(name string, options string) string {
-	return interaction(2, '{"id":"1","name":"${name}","type":1,"options":${options}}', '0')
+	return interaction(.application_command, '{"id":"1","name":"${name}","type":1,"options":${options}}', '0')
 }
 
 // reply reads the content of the last answer a command sent.
@@ -111,7 +111,7 @@ fn test_the_schema_comes_from_the_type() {
 	// Required options go first, as Discord requires.
 	assert options.map(it.name) == ['text', 'exact', 'limit', 'order', 'who', 'member', 'role',
 		'place', 'thing', 'file', 'big', 'ratio', 'topic']
-	assert options.map(it.kind) == [3, 5, 4, 3, 6, 6, 8, 7, 9, 11, 4, 10, 3]
+	assert options.map(int(it.kind)) == [3, 5, 4, 3, 6, 6, 8, 7, 9, 11, 4, 10, 3]
 	text := json2.encode(schema)
 	assert text.contains('{"type":3,"name":"text","description":"What to look for","required":true,"min_length":2,"max_length":50}')
 	assert text.contains('{"type":4,"name":"limit","description":"Maximum","required":false,"min_value":1,"max_value":25}')
@@ -126,7 +126,7 @@ fn test_options_fill_the_fields_from_the_interaction() {
 	c.commands.add(Probe{})
 	resolved := '{"users":{"7":{"id":"7","username":"ana"}},"members":{"7":{"nick":"Ani","roles":[]}},"roles":{"8":{"id":"8","name":"mods"}},"channels":{"9":{"id":"9","type":0,"name":"general"}},"attachments":{"11":{"id":"11","filename":"a.png","size":3,"url":"u","proxy_url":"p"}}}'
 	options := '[{"name":"text","type":3,"value":"hi"},{"name":"limit","type":4,"value":3},{"name":"order","type":3,"value":"newest"},{"name":"exact","type":5,"value":true},{"name":"who","type":6,"value":"7"},{"name":"member","type":6,"value":"7"},{"name":"role","type":8,"value":"8"},{"name":"place","type":7,"value":"9"},{"name":"thing","type":9,"value":"8"},{"name":"file","type":11,"value":"11"},{"name":"big","type":4,"value":9007199254740991},{"name":"ratio","type":10,"value":0.5}]'
-	c.handle_interaction(interaction(2, '{"id":"1","name":"probe","type":1,"options":${options},"resolved":${resolved}}',
+	c.handle_interaction(interaction(.application_command, '{"id":"1","name":"probe","type":1,"options":${options},"resolved":${resolved}}',
 		'0'))
 	assert rec.requests.len == 1
 	assert rec.requests[0].url.ends_with('/interactions/10/tok/callback')
@@ -156,7 +156,7 @@ fn test_a_missing_required_option_goes_to_on_options_error() {
 fn test_autocomplete_answers_with_choices() {
 	mut c, rec := recording_client()
 	c.commands.add(Probe{})
-	c.handle_interaction(interaction(4, '{"id":"1","name":"probe","type":1,"options":[{"name":"text","type":3,"value":"x"},{"name":"topic","type":3,"value":"ga","focused":true}]}',
+	c.handle_interaction(interaction(.application_command_autocomplete, '{"id":"1","name":"probe","type":1,"options":[{"name":"text","type":3,"value":"x"},{"name":"topic","type":3,"value":"ga","focused":true}]}',
 		'0'))
 	assert rec.requests.len == 1
 	assert rec.requests[0].body == '{"type":8,"data":{"choices":[{"name":"topic: ga","value":"ga"}]}}'
@@ -238,7 +238,7 @@ fn test_subcommands_form_a_tree_and_inherit_guards() {
 	keys.sort()
 	assert keys == ['1:config lang', '1:config mod ban', '1:config mod kick']
 	assert json2.encode(c.commands.entries[0].json) == '{"type":1,"name":"config","description":"Server settings","options":[{"type":2,"name":"mod","description":"Moderation","required":false,"options":[{"type":1,"name":"ban","description":"Ban someone","required":false,"options":[{"type":6,"name":"who","description":"Who","required":true}]},{"type":1,"name":"kick","description":"Kick someone","required":false,"options":[]}]},{"type":1,"name":"lang","description":"Language","required":false,"options":[]}],"default_member_permissions":"32","nsfw":false,"contexts":[0]}'
-	c.handle_interaction(interaction(2, '{"id":"1","name":"config","type":1,"options":[{"name":"mod","type":2,"options":[{"name":"ban","type":1,"options":[{"name":"who","type":6,"value":"7"}]}]}],"resolved":{"users":{"7":{"id":"7","username":"ana"}}}}',
+	c.handle_interaction(interaction(.application_command, '{"id":"1","name":"config","type":1,"options":[{"name":"mod","type":2,"options":[{"name":"ban","type":1,"options":[{"name":"who","type":6,"value":"7"}]}]}],"resolved":{"users":{"7":{"id":"7","username":"ana"}}}}',
 		'0'))
 	assert log.lines == ['config', 'mod', 'ban']
 	assert reply(rec) == 'ban ana at config mod ban'
@@ -453,11 +453,11 @@ fn test_missing_bot_permissions_stop_the_command() {
 	mut c, rec := recording_client()
 	c.commands.add(Banhammer{})
 	data := '{"id":"1","name":"banhammer","type":1}'
-	c.handle_interaction(interaction(2, data, '0'))
+	c.handle_interaction(interaction(.application_command, data, '0'))
 	assert reply(rec) == 'I need these permissions here: ban_members.'
-	c.handle_interaction(interaction(2, data, '4'))
+	c.handle_interaction(interaction(.application_command, data, '4'))
 	assert reply(rec) == 'banned'
-	c.handle_interaction(interaction(2, data, '8')) // administrator
+	c.handle_interaction(interaction(.application_command, data, '8')) // administrator
 	assert reply(rec) == 'banned'
 }
 
@@ -475,12 +475,12 @@ fn test_the_default_permission_hooks_get_permissions_past_bit_31() {
 	mut c, rec := recording_client()
 	c.commands.add(Silence{})
 	data := '{"id":"1","name":"silence","type":1}'
-	c.handle_interaction(interaction(2, data, '0'))
+	c.handle_interaction(interaction(.application_command, data, '0'))
 	assert reply(rec) == 'I need these permissions here: moderate_members.'
 	c.commands.defaults.on_bot_permissions_fail = fn (mut ctx CommandContext, missing discord.Permissions) ! {
 		ctx.write(content: '${u64(missing)}')!
 	}
-	c.handle_interaction(interaction(2, data, '0'))
+	c.handle_interaction(interaction(.application_command, data, '0'))
 	assert reply(rec) == u64(discord.Permissions.moderate_members).str()
 }
 
@@ -507,7 +507,7 @@ fn test_a_user_menu_reads_its_target() {
 	mut c, rec := recording_client()
 	c.commands.add(Info{})
 	assert json2.encode(c.commands.entries[0].json) == '{"type":2,"name":"User info","description":"","nsfw":false}'
-	c.handle_interaction(interaction(2, '{"id":"1","name":"User info","type":2,"target_id":"7","resolved":{"users":{"7":{"id":"7","username":"ana"}}}}',
+	c.handle_interaction(interaction(.application_command, '{"id":"1","name":"User info","type":2,"target_id":"7","resolved":{"users":{"7":{"id":"7","username":"ana"}}}}',
 		'0'))
 	assert reply(rec) == 'info ana'
 }

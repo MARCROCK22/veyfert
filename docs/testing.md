@@ -51,7 +51,7 @@ resumes. Give each test its own port.
 | `gw.wait_identified(timeout)` | Waits for the bot's IDENTIFY and for its guilds to be sent |
 | `gw.dispatch(name, json)!` | Sends an event, such as `INTERACTION_CREATE` or `MESSAGE_CREATE` |
 | `gw.close(code)` | Closes the connection with a close code, or drops it with 0, to test reconnections |
-| `gw.received()` | The opcode of every payload the bot sent, in order |
+| `gw.received()` | The `discord.GatewayOpcode` of every payload the bot sent, in order |
 | `gw.url()` | Its `ws://` URL |
 
 ## The fake REST API

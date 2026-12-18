@@ -140,9 +140,9 @@ fn (f TicketForm) submit(mut ctx veyfert.ModalContext) ! {
 		return
 	}
 	ticket := ctx.client.threads.create(channel_id, 'ticket-${user.username}',
-		kind:                  12 // private: only the people added see it
+		kind:                  .private_thread // only the people added see it
 		invitable:             false
-		auto_archive_duration: 10080
+		auto_archive_duration: .one_week
 		reason:                'Ticket of ${user.username}'
 	) or {
 		tickets.release(key)

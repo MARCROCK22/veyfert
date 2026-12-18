@@ -26,8 +26,8 @@ fn recording_client() (&Client, &Recorder) {
 	return c, rec
 }
 
-fn interaction(kind int, data string) string {
-	return '{"id":"10","application_id":"20","type":${kind},"token":"tok","guild_id":"30","channel_id":"40","member":{"user":{"id":"7","username":"ana"},"roles":[]},"message":{"id":"55","channel_id":"40","author":{"id":"1","username":"bot"},"content":"","timestamp":""},"data":${data}}'
+fn interaction(kind discord.InteractionType, data string) string {
+	return '{"id":"10","application_id":"20","type":${int(kind)},"token":"tok","guild_id":"30","channel_id":"40","member":{"user":{"id":"7","username":"ana"},"roles":[]},"message":{"id":"55","channel_id":"40","author":{"id":"1","username":"bot"},"content":"","timestamp":""},"data":${data}}'
 }
 
 fn last_body(rec &Recorder) string {
@@ -61,7 +61,7 @@ fn test_v1_components_match_discords_json() {
 		}]
 	)
 	assert json2.encode(pick) == '{"type":3,"custom_id":"class","placeholder":"Choose a class","max_values":2,"options":[{"label":"Rogue","value":"rogue"},{"label":"Mage","value":"mage","description":"Turns things into frogs"}]}'
-	assert json2.encode(discord.channel_select(custom_id: 'where', channel_types: [0])) == '{"type":8,"custom_id":"where","channel_types":[0]}'
+	assert json2.encode(discord.channel_select(custom_id: 'where', channel_types: [.guild_text])) == '{"type":8,"custom_id":"where","channel_types":[0]}'
 }
 
 fn test_v2_components_nest_their_single_children_as_objects() {
@@ -180,14 +180,14 @@ fn test_components_route_by_exact_id_then_longest_prefix() {
 	c.components.add(Vote{})
 	c.components.add(VoteExtra{})
 	c.components.add(Confirm{})
-	c.handle_interaction(interaction(3, '{"custom_id":"confirm","component_type":2}'))
+	c.handle_interaction(interaction(.message_component, '{"custom_id":"confirm","component_type":2}'))
 	assert last_body(rec) == '{"type":7,"data":{"content":"confirmed","components":[]}}'
-	c.handle_interaction(interaction(3, '{"custom_id":"vote:3","component_type":3,"values":["a","b"]}'))
+	c.handle_interaction(interaction(.message_component, '{"custom_id":"vote:3","component_type":3,"values":["a","b"]}'))
 	assert last_body(rec) == '{"type":4,"data":{"content":"vote 3 [\'a\', \'b\']","flags":64}}'
-	c.handle_interaction(interaction(3, '{"custom_id":"vote:extra:1","component_type":2}'))
+	c.handle_interaction(interaction(.message_component, '{"custom_id":"vote:extra:1","component_type":2}'))
 	assert last_body(rec) == '{"type":6,"data":{}}'
 	assert rec.requests.len == 3
-	c.handle_interaction(interaction(3, '{"custom_id":"unknown","component_type":2}'))
+	c.handle_interaction(interaction(.message_component, '{"custom_id":"unknown","component_type":2}'))
 	assert rec.requests.len == 3
 }
 
@@ -221,7 +221,7 @@ fn test_an_edit_lists_the_attachments_it_keeps() ! {
 
 	mut c, rec := recording_client()
 	mut ctx := &InteractionContext{
-		interaction: json2.decode[discord.Interaction](interaction(3, '{"custom_id":"page","component_type":2}'))!
+		interaction: json2.decode[discord.Interaction](interaction(.message_component, '{"custom_id":"page","component_type":2}'))!
 		client:      c
 	}
 	ctx.update(files: [card], attachments: [])!
@@ -254,7 +254,7 @@ fn (f Feedback) submit(mut ctx ModalContext) ! {
 fn test_a_modal_is_built_from_its_fields() ! {
 	mut c, rec := recording_client()
 	mut ctx := &InteractionContext{
-		interaction: json2.decode[discord.Interaction](interaction(2, '{"id":"1","name":"x","type":1}'))!
+		interaction: json2.decode[discord.Interaction](interaction(.application_command, '{"id":"1","name":"x","type":1}'))!
 		client:      c
 	}
 	ctx.modal(Feedback{
@@ -267,10 +267,10 @@ fn test_a_modal_is_built_from_its_fields() ! {
 fn test_a_submitted_modal_fills_the_form() {
 	mut c, rec := recording_client()
 	c.modals.add(Feedback{})
-	c.handle_interaction(interaction(5, '{"custom_id":"feedback","components":[{"type":18,"id":1,"component":{"type":4,"id":2,"custom_id":"text","value":"great"}},{"type":18,"id":3,"component":{"type":4,"id":4,"custom_id":"email","value":""}},{"type":18,"id":5,"component":{"type":3,"id":6,"custom_id":"mood","values":["tired"]}}]}'))
+	c.handle_interaction(interaction(.modal_submit, '{"custom_id":"feedback","components":[{"type":18,"id":1,"component":{"type":4,"id":2,"custom_id":"text","value":"great"}},{"type":18,"id":3,"component":{"type":4,"id":4,"custom_id":"email","value":""}},{"type":18,"id":5,"component":{"type":3,"id":6,"custom_id":"mood","values":["tired"]}}]}'))
 	assert last_body(rec) == '{"type":4,"data":{"content":"great|-|tired"}}'
 	// Older modals send their inputs inside action rows.
-	c.handle_interaction(interaction(5, '{"custom_id":"feedback","components":[{"type":1,"components":[{"type":4,"custom_id":"text","value":"old"}]}]}'))
+	c.handle_interaction(interaction(.modal_submit, '{"custom_id":"feedback","components":[{"type":1,"components":[{"type":4,"custom_id":"text","value":"old"}]}]}'))
 	assert last_body(rec) == '{"type":4,"data":{"content":"old|-|happy"}}'
 }
 
@@ -353,16 +353,16 @@ fn test_a_submitted_modal_fills_every_type() {
 	})
 	c.modals.add(Files{})
 	users := '"users":{"7":{"id":"7","username":"ana"},"8":{"id":"8","username":"bob"}},"members":{"7":{"roles":[]},"8":{"roles":[]}}'
-	c.handle_interaction(interaction(5, '{"custom_id":"pickers","components":[{"type":18,"component":{"type":5,"custom_id":"who","values":["7"]}},{"type":18,"component":{"type":6,"custom_id":"roles","values":["31","32"]}},{"type":18,"component":{"type":8,"custom_id":"where","values":["40"]}},{"type":18,"component":{"type":7,"custom_id":"any","values":["31"]}},{"type":18,"component":{"type":5,"custom_id":"staff","values":["8","7"]}}],"resolved":{${users},"roles":{"31":{"id":"31","name":"mods"},"32":{"id":"32","name":"vips"}},"channels":{"40":{"id":"40","type":0,"name":"general"}}}}'))
+	c.handle_interaction(interaction(.modal_submit, '{"custom_id":"pickers","components":[{"type":18,"component":{"type":5,"custom_id":"who","values":["7"]}},{"type":18,"component":{"type":6,"custom_id":"roles","values":["31","32"]}},{"type":18,"component":{"type":8,"custom_id":"where","values":["40"]}},{"type":18,"component":{"type":7,"custom_id":"any","values":["31"]}},{"type":18,"component":{"type":5,"custom_id":"staff","values":["8","7"]}}],"resolved":{${users},"roles":{"31":{"id":"31","name":"mods"},"32":{"id":"32","name":"vips"}},"channels":{"40":{"id":"40","type":0,"name":"general"}}}}'))
 	assert answer_text(rec) == "ana|['mods', 'vips']|['40']|31|['bob', 'ana']"
 	// What was left empty comes as an empty list.
-	c.handle_interaction(interaction(5, '{"custom_id":"pickers","components":[{"type":18,"component":{"type":5,"custom_id":"who","values":["7"]}},{"type":18,"component":{"type":6,"custom_id":"roles","values":[]}},{"type":18,"component":{"type":8,"custom_id":"where","values":["40"]}},{"type":18,"component":{"type":7,"custom_id":"any","values":[]}},{"type":18,"component":{"type":5,"custom_id":"staff","values":["8","7"]}}],"resolved":{${users},"channels":{"40":{"id":"40","type":0,"name":"general"}}}}'))
+	c.handle_interaction(interaction(.modal_submit, '{"custom_id":"pickers","components":[{"type":18,"component":{"type":5,"custom_id":"who","values":["7"]}},{"type":18,"component":{"type":6,"custom_id":"roles","values":[]}},{"type":18,"component":{"type":8,"custom_id":"where","values":["40"]}},{"type":18,"component":{"type":7,"custom_id":"any","values":[]}},{"type":18,"component":{"type":5,"custom_id":"staff","values":["8","7"]}}],"resolved":{${users},"channels":{"40":{"id":"40","type":0,"name":"general"}}}}'))
 	assert answer_text(rec) == "ana|[]|['40']|-|['bob', 'ana']"
-	c.handle_interaction(interaction(5, '{"custom_id":"choices","components":[{"type":18,"component":{"type":21,"custom_id":"day","value":"tuesday"}},{"type":18,"component":{"type":22,"custom_id":"days","values":["monday","wednesday"]}},{"type":18,"component":{"type":3,"custom_id":"moods","values":["tired"]}},{"type":18,"component":{"type":23,"custom_id":"agree","value":true}},{"type":18,"component":{"type":28,"custom_id":"accent","value":16777215}}]}'))
+	c.handle_interaction(interaction(.modal_submit, '{"custom_id":"choices","components":[{"type":18,"component":{"type":21,"custom_id":"day","value":"tuesday"}},{"type":18,"component":{"type":22,"custom_id":"days","values":["monday","wednesday"]}},{"type":18,"component":{"type":3,"custom_id":"moods","values":["tired"]}},{"type":18,"component":{"type":23,"custom_id":"agree","value":true}},{"type":18,"component":{"type":28,"custom_id":"accent","value":16777215}}]}'))
 	assert answer_text(rec) == 'dep|tuesday|[monday, wednesday]|[tired]|true|#ffffff'
-	c.handle_interaction(interaction(5, '{"custom_id":"files","components":[{"type":18,"component":{"type":19,"custom_id":"logo","values":["91"]}},{"type":18,"component":{"type":19,"custom_id":"extra","values":[]}},{"type":18,"component":{"type":28,"custom_id":"banner","value":null}}],"resolved":{"attachments":{"91":{"id":"91","filename":"logo.png","size":3,"url":"u","proxy_url":"p"}}}}'))
+	c.handle_interaction(interaction(.modal_submit, '{"custom_id":"files","components":[{"type":18,"component":{"type":19,"custom_id":"logo","values":["91"]}},{"type":18,"component":{"type":19,"custom_id":"extra","values":[]}},{"type":18,"component":{"type":28,"custom_id":"banner","value":null}}],"resolved":{"attachments":{"91":{"id":"91","filename":"logo.png","size":3,"url":"u","proxy_url":"p"}}}}'))
 	assert answer_text(rec) == 'logo.png|[]|none'
-	c.handle_interaction(interaction(5, '{"custom_id":"files","components":[{"type":18,"component":{"type":19,"custom_id":"logo","values":["91"]}},{"type":18,"component":{"type":28,"custom_id":"banner","value":0}}],"resolved":{"attachments":{"91":{"id":"91","filename":"logo.png","size":3,"url":"u","proxy_url":"p"}}}}'))
+	c.handle_interaction(interaction(.modal_submit, '{"custom_id":"files","components":[{"type":18,"component":{"type":19,"custom_id":"logo","values":["91"]}},{"type":18,"component":{"type":28,"custom_id":"banner","value":0}}],"resolved":{"attachments":{"91":{"id":"91","filename":"logo.png","size":3,"url":"u","proxy_url":"p"}}}}'))
 	assert answer_text(rec) == 'logo.png|[]|#000000'
 }
 
@@ -390,7 +390,7 @@ fn test_wait_for_component_takes_the_click_from_the_handlers() ! {
 	mut c, rec := recording_client()
 	c.components.add(Confirm{})
 	mut ctx := &InteractionContext{
-		interaction: json2.decode[discord.Interaction](interaction(2, '{"id":"1","name":"x","type":1}'))!
+		interaction: json2.decode[discord.Interaction](interaction(.application_command, '{"id":"1","name":"x","type":1}'))!
 		client:      c
 	}
 	got := chan string{cap: 1}
@@ -407,10 +407,10 @@ fn test_wait_for_component_takes_the_click_from_the_handlers() ! {
 	}(mut ctx, got)
 	wait_collector(mut c)
 	// A click by someone else is not for this wait; it goes to the handlers.
-	c.dispatch(0, 'INTERACTION_CREATE', interaction(3, '{"custom_id":"confirm","component_type":2}').replace('"id":"7","username":"ana"',
+	c.dispatch(0, 'INTERACTION_CREATE', interaction(.message_component, '{"custom_id":"confirm","component_type":2}').replace('"id":"7","username":"ana"',
 		'"id":"8","username":"bob"'))
 	assert c.interaction_jobs.len == 1
-	c.dispatch(0, 'INTERACTION_CREATE', interaction(3, '{"custom_id":"confirm","component_type":2}'))
+	c.dispatch(0, 'INTERACTION_CREATE', interaction(.message_component, '{"custom_id":"confirm","component_type":2}'))
 	assert <-got == 'confirm'
 	assert c.interaction_jobs.len == 1
 	assert last_body(rec) == '{"type":7,"data":{"content":"clicked confirm"}}'
@@ -419,7 +419,7 @@ fn test_wait_for_component_takes_the_click_from_the_handlers() ! {
 fn test_wait_for_component_times_out() ! {
 	mut c, _ := recording_client()
 	mut ctx := &InteractionContext{
-		interaction: json2.decode[discord.Interaction](interaction(2, '{"id":"1","name":"x","type":1}'))!
+		interaction: json2.decode[discord.Interaction](interaction(.application_command, '{"id":"1","name":"x","type":1}'))!
 		client:      c
 	}
 	started := time.now()
@@ -430,7 +430,7 @@ fn test_wait_for_component_times_out() ! {
 fn test_wait_for_modal_returns_the_filled_form() ! {
 	mut c, rec := recording_client()
 	mut ctx := &InteractionContext{
-		interaction: json2.decode[discord.Interaction](interaction(2, '{"id":"1","name":"x","type":1}'))!
+		interaction: json2.decode[discord.Interaction](interaction(.application_command, '{"id":"1","name":"x","type":1}'))!
 		client:      c
 	}
 	got := chan string{cap: 1}
@@ -444,7 +444,7 @@ fn test_wait_for_modal_returns_the_filled_form() ! {
 	}(mut ctx, got)
 	wait_collector(mut c)
 	assert rec.requests[0].body.starts_with('{"type":9,')
-	c.dispatch(0, 'INTERACTION_CREATE', interaction(5, '{"custom_id":"feedback","components":[{"type":18,"component":{"type":4,"custom_id":"text","value":"hello"}}]}'))
+	c.dispatch(0, 'INTERACTION_CREATE', interaction(.modal_submit, '{"custom_id":"feedback","components":[{"type":18,"component":{"type":4,"custom_id":"text","value":"hello"}}]}'))
 	assert <-got == 'hello'
 	assert c.interaction_jobs.len == 0
 	assert last_body(rec) == '{"type":4,"data":{"content":"thanks"}}'

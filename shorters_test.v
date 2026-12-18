@@ -110,7 +110,7 @@ fn test_other_shorters_build_their_requests() ! {
 		content_type: 'image/png'
 	}, [], '')!
 	assert rec.requests.last().body == '{"name":"v","image":"data:image/png;base64,AQID","roles":[]}'
-	c.threads.create(sf(40), 'talk', auto_archive_duration: 60)!
+	c.threads.create(sf(40), 'talk', auto_archive_duration: .one_hour)!
 	assert rec.requests.last().body == '{"auto_archive_duration":60,"name":"talk"}'
 	assert c.threads.list_active(sf(30))!.len == 1
 	c.users.write(sf(8), content: 'dm')!
@@ -118,7 +118,7 @@ fn test_other_shorters_build_their_requests() ! {
 	assert rec.requests.last().url.ends_with('/channels/101/messages')
 	c.channels.set_permission(sf(40), discord.Overwrite{
 		id:    sf(31)
-		kind:  0
+		kind:  .role
 		allow: discord.Permissions.from_names('send_messages')!.wire()
 		deny:  '0'
 	}, '')!

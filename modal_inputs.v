@@ -68,7 +68,7 @@ mut:
 	max           ?int
 	radio         bool
 	checkboxes    bool
-	channel_types []int
+	channel_types []discord.ChannelType
 	file_types    []string
 	required      bool
 }

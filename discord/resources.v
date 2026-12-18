@@ -11,7 +11,7 @@ pub:
 	application_id Snowflake
 	user_id        ?Snowflake
 	guild_id       ?Snowflake
-	kind           int @[json: 'type'] // 8 application subscription, 4 test mode purchase…
+	kind           EntitlementType @[json: 'type']
 	deleted        bool
 	starts_at      ?string
 	ends_at        ?string
@@ -22,7 +22,7 @@ pub:
 pub struct Sku {
 pub:
 	id             Snowflake
-	kind           int @[json: 'type'] // 2 durable, 3 consumable, 5 subscription, 6 subscription group
+	kind           SkuType @[json: 'type']
 	application_id Snowflake
 	name           string
 	slug           string
@@ -38,7 +38,7 @@ pub:
 	renewal_sku_ids      ?[]Snowflake
 	current_period_start string
 	current_period_end   string
-	status               int // 0 active, 1 ending, 2 inactive
+	status               SubscriptionStatus
 	canceled_at          ?string
 	country              ?string
 }
@@ -82,12 +82,12 @@ pub:
 
 pub struct Invite {
 pub:
-	kind                       int @[json: 'type'] // 0 guild, 1 group DM, 2 friend
+	kind                       InviteType @[json: 'type']
 	code                       string
 	guild                      ?Guild
 	channel                    ?Channel
 	inviter                    ?User
-	target_type                ?int // 1 stream, 2 embedded application
+	target_type                ?InviteTargetType
 	target_user                ?User
 	target_application         ?RawJson
 	approximate_presence_count ?int
@@ -106,7 +106,7 @@ pub:
 // InviteJobStatus is how far Discord got with a target users upload.
 pub struct InviteJobStatus {
 pub:
-	status          int // 0 unspecified, 1 processing, 2 completed, 3 failed
+	status          InviteTargetUsersJobStatus
 	total_users     int
 	processed_users int
 	created_at      ?string
@@ -125,9 +125,9 @@ pub:
 	description          ?string
 	scheduled_start_time string
 	scheduled_end_time   ?string
-	privacy_level        int // 2 guild only
-	status               int // 1 scheduled, 2 active, 3 completed, 4 canceled
-	entity_type          int // 1 stage instance, 2 voice, 3 external
+	privacy_level        ScheduledEventPrivacyLevel
+	status               ScheduledEventStatus
+	entity_type          ScheduledEventEntityType
 	entity_id            ?Snowflake
 	entity_metadata      ?ScheduledEventMetadata
 	user_count           ?int
@@ -154,8 +154,8 @@ pub:
 	guild_id         Snowflake
 	name             string
 	creator_id       Snowflake
-	event_type       int // 1 message send, 2 member update
-	trigger_type     int // 1 keyword, 3 spam, 4 keyword preset, 5 mention spam, 6 member profile
+	event_type       AutoModerationEventType
+	trigger_type     AutoModerationTriggerType
 	trigger_metadata AutoModerationTrigger
 	actions          []AutoModerationAction
 	enabled          bool
@@ -167,7 +167,7 @@ pub struct AutoModerationTrigger {
 pub:
 	keyword_filter                  ?[]string
 	regex_patterns                  ?[]string
-	presets                         ?[]int // 1 profanity, 2 sexual content, 3 slurs
+	presets                         ?[]AutoModerationKeywordPreset
 	allow_list                      ?[]string
 	mention_total_limit             ?int
 	mention_raid_protection_enabled ?bool
@@ -175,7 +175,7 @@ pub:
 
 pub struct AutoModerationAction {
 pub:
-	kind     int @[json: 'type'] // 1 block message, 2 send an alert, 3 timeout, 4 block interactions
+	kind     AutoModerationActionType @[json: 'type']
 	metadata ?AutoModerationActionMetadata
 }
 
@@ -201,7 +201,7 @@ pub:
 pub struct AuditLogEntry {
 pub:
 	id          Snowflake
-	action_type int
+	action_type AuditLogEvent
 	user_id     ?Snowflake
 	target_id   ?Snowflake
 	changes     ?[]AuditLogChange
@@ -223,13 +223,13 @@ pub:
 	prompts             []OnboardingPrompt
 	default_channel_ids []Snowflake
 	enabled             bool
-	mode                int // 0 default, 1 advanced
+	mode                OnboardingMode
 }
 
 pub struct OnboardingPrompt {
 pub:
 	id            Snowflake
-	kind          int @[json: 'type'] // 0 multiple choice, 1 dropdown
+	kind          OnboardingPromptType @[json: 'type']
 	options       []OnboardingOption
 	title         string
 	single_select bool

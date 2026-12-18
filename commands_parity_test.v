@@ -31,12 +31,12 @@ fn recording_client() (&Client, &Recorder) {
 	return c, rec
 }
 
-fn interaction(kind int, data string) string {
-	return '{"id":"10","application_id":"20","type":${kind},"token":"tok","app_permissions":"8","guild_id":"30","channel_id":"40","member":{"user":{"id":"7","username":"ana"},"roles":[],"permissions":"0"},"message":{"id":"55","channel_id":"40","content":""},"data":${data}}'
+fn interaction(kind discord.InteractionType, data string) string {
+	return '{"id":"10","application_id":"20","type":${int(kind)},"token":"tok","app_permissions":"8","guild_id":"30","channel_id":"40","member":{"user":{"id":"7","username":"ana"},"roles":[],"permissions":"0"},"message":{"id":"55","channel_id":"40","content":""},"data":${data}}'
 }
 
 fn command(name string, options string) string {
-	return interaction(2, '{"id":"1","name":"${name}","type":1,"options":${options}}')
+	return interaction(.application_command, '{"id":"1","name":"${name}","type":1,"options":${options}}')
 }
 
 fn said(content string, roles string) string {
@@ -257,8 +257,8 @@ fn test_entry_points_register_and_launch_the_activity() {
 
 	mut d, drec := recording_client()
 	d.commands.add(Play{})
-	assert d.commands.entries[0].json.handler or { 0 } == 1
-	d.handle_interaction(interaction(2, '{"id":"1","name":"play","type":4}'))
+	assert d.commands.entries[0].json.handler? == .app_handler
+	d.handle_interaction(interaction(.application_command, '{"id":"1","name":"play","type":4}'))
 	assert drec.requests.last().url.ends_with('/interactions/10/tok/callback')
 	assert drec.requests.last().body == '{"type":12,"data":{}}'
 	assert rec.requests.len == 0
@@ -298,7 +298,7 @@ fn (g Gated) on_after_run(mut _ ComponentContext, failure ?IError) ! {
 }
 
 fn click(custom_id string) string {
-	return interaction(3, '{"custom_id":"${custom_id}","component_type":2}')
+	return interaction(.message_component, '{"custom_id":"${custom_id}","component_type":2}')
 }
 
 fn test_component_handlers_have_guards_and_hooks() {
@@ -392,7 +392,7 @@ fn (n Note) submit(mut ctx ModalContext) ! {
 fn test_modal_guards_run_before_submit() {
 	mut c, rec := recording_client()
 	c.modals.add(Note{})
-	sent := interaction(5, '{"custom_id":"note","components":[{"type":1,"components":[{"type":4,"custom_id":"text","value":"hi"}]}]}')
+	sent := interaction(.modal_submit, '{"custom_id":"note","components":[{"type":1,"components":[{"type":4,"custom_id":"text","value":"hi"}]}]}')
 	c.handle_interaction(sent)
 	assert answer(rec) == 'noted hi'
 	c.modals.use(Gate{false})

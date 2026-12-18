@@ -6,7 +6,7 @@ module discord
 pub struct CommandPermission {
 pub:
 	id         Snowflake // a role, a user or a channel; the guild's ID is @everyone
-	kind       int @[json: 'type'] // 1 role, 2 user, 3 channel
+	kind       ApplicationCommandPermissionType @[json: 'type']
 	permission bool
 }
 
@@ -42,7 +42,7 @@ pub:
 	guild_id                Snowflake
 	action                  AutoModerationAction
 	rule_id                 Snowflake
-	rule_trigger_type       int
+	rule_trigger_type       AutoModerationTriggerType
 	user_id                 Snowflake
 	channel_id              ?Snowflake
 	message_id              ?Snowflake
@@ -176,7 +176,7 @@ pub:
 	syncing             ?bool
 	role_id             ?Snowflake
 	enable_emoticons    ?bool
-	expire_behavior     ?int
+	expire_behavior     ?IntegrationExpireBehavior
 	expire_grace_period ?int
 	user                ?User
 	account             IntegrationAccount
@@ -225,7 +225,7 @@ pub:
 	inviter            ?User
 	max_age            int
 	max_uses           int
-	target_type        ?int
+	target_type        ?InviteTargetType
 	target_user        ?User
 	target_application ?RawJson
 	temporary          bool
@@ -328,7 +328,7 @@ pub:
 	guild_id       Snowflake
 	user_id        Snowflake
 	emoji          ?Emoji
-	animation_type ?int // 0 premium, 1 basic
+	animation_type ?VoiceEffectAnimationType
 	animation_id   ?int
 	sound_id       ?Snowflake
 	sound_volume   ?f64

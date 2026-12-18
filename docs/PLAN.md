@@ -468,8 +468,9 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
 - `tools/gen_api.vsh` reads the pinned spec (`3a21a01`) and generates 447 structs, 68 integer enums and
   247 of 250 endpoints. It leaves out the 3 that only take a multipart body and 18 query parameters
   that are arrays. Against real Discord it decoded the user, the application, a guild and messages.
-- Decisions: enum fields are `int`/`string`, because Discord adds values and `json2` rejects unknown
-  ones; the enums are generated apart for comparisons. What the spec models as a union (channels,
+- Decisions: enum fields were `int`/`string`, because Discord adds values and `json2` rejects unknown
+  ones. Since 2026-12-18 integer enums are the fields' types: with `@[json_as_number]`, `json2` keeps
+  an unknown number. String enums stay `string`. What the spec models as a union (channels,
   components) arrives as `RawJson`, which `RawJson.decode[T]()` turns into a model.
 - Done in phase 7: in PATCH bodies, the 84 fields that accept `null` are generated as `?Nullable[T]`
   (`none` leaves the value as it is, `{is_null: true}` clears it). String enums are still not
@@ -914,6 +915,10 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] `veyfert.rest.api` generated from the spec of 2026-12-17 (`1d9e9cc`): 455 structs.
   - Not covered by the typed modals: inputs whose choices are only known at run time, and text
     displays between the inputs.
+- Enums, asked for by the user on seeing `if cmd.kind == 4`:
+  - [x] `discord/types.v` names every number Discord uses for a type, a state or a code, and the models,
+    the shorters, the gateway and the tests use them; `rest.ErrorCode` names the REST errors.
+  - [x] The generated models of `veyfert.rest.api` use the enums of the spec.
 - Guards:
   - [ ] Stages: before the permissions, before the options, after them (Seyfert's #485).
 - Found in the same comparison and left for later; nobody asked for them yet:
@@ -953,6 +958,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
 | 23 | Appending a struct that implements `IError` to an `[]IError` with `<<` stores the struct's bytes as the interface: calling `msg()` on it panics with `interface method IError.msg not implemented`. Other interfaces, and `error()` values, are fine | The plugin teardown errors (phase 8); the generated C pushes the `main__MyError` value into the array of `IError` | Cast first: `failures << IError(PluginError{...})` | [vlang/v#32893](https://github.com/vlang/v/issues/32893) |
 | 24 | A function type (an anonymous function, a closure, a fn type alias or a field) declares an enum backed by `u64` as C `int`, so a value past bit 31 arrives as 0 when it is called through that type; direct calls are fine | The moderation example's `/timeout` answered "I need these permissions here: ." because `moderate_members` (bit 40) reached `defaults.on_bot_permissions_fail` as 0; the generated C has `typedef void (*_fn_ptr_...)(int)` for `fn (x Big)` | The default permission hooks are called through a function type that takes `u64` (`call_permissions_hook`); tests cover both hooks with `moderate_members` | [vlang/v#32915](https://github.com/vlang/v/issues/32915) |
 | 25 | A struct of the bot that shares its short name with a struct of any imported module loses the interface's type id when the library boxes it in a generic method (`Invoker(Bound[T]{...})`): it compiles, and the first call panics with `interface method veyfert__Invoker.invoke not implemented`. V 0.5.2 was fine; 0.5.3 is not | The generated literal has no `._typ`; a 40-line program without veyfert shows it. Seven other ways of boxing it fail too | None in the library. The examples and guides avoid such names (`BanUser`, not `Ban`), and the gateway's private `Hello` is now `HelloPayload` | [vlang/v#34962](https://github.com/vlang/v/issues/34962) |
+| 26 | In a generic function, `for x in list.map(...)` declares the loop variable as C `int`, whatever the element type is, and the C compiler rejects it. V 0.5.2 was fine; 0.5.3 is not | `parse_names[E]` did not compile; the same loop in a 10-line program does not either | Keep the mapped list in a variable and loop over that | [vlang/v#34972](https://github.com/vlang/v/issues/34972) |
 
 ## 8. Decisions taken by default
 

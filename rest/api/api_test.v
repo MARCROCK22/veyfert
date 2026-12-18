@@ -62,15 +62,15 @@ fn test_patch_bodies_tell_absent_from_null() ! {
 		description: discord.Nullable[string]{
 			is_null: true
 		}
-		afk_timeout: discord.Nullable[int]{
-			value: 60
+		afk_timeout: discord.Nullable[AfkTimeouts]{
+			value: .one_minute
 		}
 	})!
 	assert replay.requests[0].method == .patch
 	assert replay.requests[0].body == '{"name":"renamed","description":null,"afk_timeout":60}'
 }
 
-fn test_array_query_parameters_repeat_and_string_enums_are_constants() ! {
+fn test_array_query_parameters_repeat_and_enums_go_out_as_discord_reads_them() ! {
 	mut a, replay := replay_api(['{}', '[]'])
 	_ := a.guild_search(discord.Snowflake{30},
 		content:     'a b'
@@ -82,6 +82,15 @@ fn test_array_query_parameters_repeat_and_string_enums_are_constants() ! {
 	// A parameter that takes a string or a list is a list.
 	_ := a.get_entitlements(discord.Snowflake{20}, sku_ids: [discord.Snowflake{5}])!
 	assert replay.requests[1].url.ends_with('/applications/20/entitlements?sku_ids=5')
+	mut b, sent := replay_api(['{"id":"7","type":77}', '{}'])
+	// Integer enums go out as numbers, and a number the spec lacks is kept.
+	channel := b.create_guild_channel(discord.Snowflake{30}, CreateGuildChannelRequest{
+		kind: .guild_voice
+		name: 'talk'
+	})!
+	assert sent.requests[0].body.contains('"type":2') && int(channel.kind) == 77
+	_ := b.list_guild_audit_log_entries(discord.Snowflake{30}, action_type: .member_kick)!
+	assert sent.requests[1].url.ends_with('/guilds/30/audit-logs?action_type=20')
 	assert oauth2_scopes_identify == 'identify' && available_locales_enum_en_us == 'en-US'
 }
 

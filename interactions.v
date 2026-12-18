@@ -104,7 +104,7 @@ pub fn (mut ctx InteractionContext) update(opts MessageOptions) ! {
 	if ctx.replied {
 		return error('veyfert: this interaction was already answered; use edit_response')
 	}
-	ctx.callback(7, message_payload(opts)!, opts.files)!
+	ctx.callback(.update_message, message_payload(opts)!, opts.files)!
 	ctx.replied = true
 }
 
@@ -116,7 +116,7 @@ pub fn (mut ctx InteractionContext) defer_update() ! {
 	if ctx.replied {
 		return error('veyfert: this interaction was already answered')
 	}
-	ctx.callback(6, MessagePayload{}, [])!
+	ctx.callback(.deferred_update_message, MessagePayload{}, [])!
 	ctx.replied = true
 }
 
@@ -140,7 +140,7 @@ pub fn (mut ctx InteractionContext) modal[T](form T, opts OpenModal) ! {
 	if id := opts.custom_id {
 		json.custom_id = id
 	}
-	ctx.callback(9, json, [])!
+	ctx.callback(.modal, json, [])!
 	ctx.replied = true
 }
 
@@ -171,7 +171,7 @@ pub fn (mut ctx InteractionContext) wait_for_component(opts WaitComponent) ?&Com
 	i := ctx.client.wait_interaction(fn [message_id, user_id, custom_id, anyone] (i discord.Interaction) bool {
 		message := i.message or { return false }
 		data := i.data or { return false }
-		return i.kind == 3 && message.id == message_id
+		return i.kind == .message_component && message.id == message_id
 			&& (anyone || interaction_user(i).id == user_id)
 			&& (custom_id == '' || data.custom_id or { '' } == custom_id)
 	}, opts.timeout)?
@@ -210,7 +210,7 @@ pub fn (mut ctx InteractionContext) collect_components(each fn (mut c ComponentC
 		filter: fn [message_id, user_id, custom_id, anyone] (i discord.Interaction) bool {
 			message := i.message or { return false }
 			data := i.data or { return false }
-			return i.kind == 3 && message.id == message_id
+			return i.kind == .message_component && message.id == message_id
 				&& (anyone || interaction_user(i).id == user_id)
 				&& (custom_id == '' || data.custom_id or { '' } == custom_id)
 		}
@@ -246,7 +246,7 @@ pub fn (mut ctx InteractionContext) wait_for_modal[T](form T, timeout time.Durat
 	user_id := ctx.author().id
 	i := ctx.client.wait_interaction(fn [custom_id, user_id] (i discord.Interaction) bool {
 		data := i.data or { return false }
-		return i.kind == 5 && data.custom_id or { '' } == custom_id
+		return i.kind == .modal_submit && data.custom_id or { '' } == custom_id
 			&& interaction_user(i).id == user_id
 	}, timeout)?
 	data := i.data or { discord.InteractionData{} }

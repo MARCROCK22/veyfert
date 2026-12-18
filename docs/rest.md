@@ -28,7 +28,7 @@ fn (c Clean) run(mut ctx veyfert.CommandContext) ! {
 	messages := ctx.client.messages.list(channel_id, limit: c.count)!
 	ctx.client.messages.delete_bulk(channel_id, messages.map(it.id), 'cleaned by ${ctx.author().username}') or {
 		if err is rest.DiscordError {
-			ctx.edit_response(content: 'Discord refused: ${err.message} (code ${err.error_code})')!
+			ctx.edit_response(content: 'Discord refused: ${err.message} (${err.error_code})')!
 			return
 		}
 		return err
@@ -132,16 +132,19 @@ Requests follow Discord's rate limits by themselves:
 ## Errors
 
 A non-2xx answer is a `rest.DiscordError` with `method`, `route` (tokens redacted), `status`,
-`error_code` (Discord's JSON code, such as 50013 for missing permissions), `message`, and `body`,
-which holds the per-field errors of a 400:
+`error_code` (Discord's JSON code, a `rest.ErrorCode`), `message`, and `body`, which holds the
+per-field errors of a 400:
 
 ```v
 bot.members.kick(guild_id, user_id, '') or {
-	if err is rest.DiscordError && err.error_code == 50013 {
+	if err is rest.DiscordError && err.error_code == .missing_permissions {
 		println('missing permissions')
 	}
 }
 ```
+
+`rest.ErrorCode` names the codes a bot is likely to handle; `int(err.error_code)` is the number of
+any of them.
 
 ## Observers and transports
 

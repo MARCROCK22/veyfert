@@ -60,10 +60,10 @@ pub fn (mut c Client) handle_http(raw string, wait time.Duration) InlineAnswer {
 			body:         'invalid interaction'
 		}
 	}
-	if i.kind == 1 {
+	if i.kind == .ping {
 		return InlineAnswer{
 			content_type: 'application/json'
-			body:         '{"type":1}'
+			body:         bare_callback(.pong)
 		}
 	}
 	mut reply := &InlineReply{}
@@ -79,12 +79,19 @@ pub fn (mut c Client) handle_http(raw string, wait time.Duration) InlineAnswer {
 	reply.sent = true
 	reply.mu.unlock()
 	body := match i.kind {
-		3 { '{"type":6}' } // a component: acknowledge without changing its message
-		4 { '{"type":8,"data":{"choices":[]}}' } // autocomplete cannot be deferred
-		else { '{"type":5}' }
+		.message_component { bare_callback(.deferred_update_message) } // a component: acknowledge without changing its message
+		.application_command_autocomplete {
+			// Autocomplete cannot be deferred.
+			json2.encode(Callback[AutocompleteData]{ kind: .application_command_autocomplete_result })
+		}
+		else { bare_callback(.deferred_channel_message_with_source) }
 	}
 	return InlineAnswer{
 		content_type: 'application/json'
 		body:         body
 	}
+}
+
+fn bare_callback(kind discord.InteractionCallbackType) string {
+	return '{"type":${int(kind)}}'
 }

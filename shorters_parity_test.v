@@ -85,8 +85,8 @@ fn test_guild_sub_shorters() ! {
 		assert false, 'a page of 0 entries'
 	}
 	s.next = '{"audit_log_entries":[{"id":"1","action_type":22,"changes":[{"key":"name","new_value":"a","old_value":"b"}]}],"users":[]}'
-	log := c.guilds.audit.fetch(sf(30), action_type: 22, before: sf(9))!
-	assert log.audit_log_entries[0].action_type == 22
+	log := c.guilds.audit.fetch(sf(30), action_type: .member_ban_add, before: sf(9))!
+	assert log.audit_log_entries[0].action_type == .member_ban_add
 	assert (log.audit_log_entries[0].changes or { [] })[0].key == 'name'
 	hit(s, .get, '/guilds/30/audit-logs')
 	assert query_of(s) == 'limit=50&action_type=22&before=9'
@@ -127,13 +127,13 @@ fn test_guild_sub_shorters() ! {
 	s.next = '{"id":"3","guild_id":"30","name":"spam","trigger_metadata":{},"actions":[]}'
 	rule := c.guilds.moderation.create(sf(30),
 		name:             'spam'
-		event_type:       1
-		trigger_type:     1
+		event_type:       .message_send
+		trigger_type:     .keyword
 		trigger_metadata: discord.AutoModerationTrigger{
 			keyword_filter: ['bad']
 		}
 		actions:          [discord.AutoModerationAction{
-			kind: 1
+			kind: .block_message
 		}]
 	)!
 	assert rule.name == 'spam'
@@ -153,7 +153,7 @@ fn test_guild_sub_shorters() ! {
 	s.next = '{"id":"6","guild_id":"30","name":"Party","scheduled_start_time":"2026-12-01T20:00:00Z"}'
 	c.guilds.events.create(sf(30),
 		name:                 'Party'
-		entity_type:          3
+		entity_type:          .external
 		scheduled_start_time: '2026-12-01T20:00:00Z'
 		scheduled_end_time:   '2026-12-01T22:00:00Z'
 		entity_metadata:      discord.ScheduledEventMetadata{
@@ -164,7 +164,7 @@ fn test_guild_sub_shorters() ! {
 	assert s.requests.last().body == '{"name":"Party","entity_metadata":{"location":"Park"},"privacy_level":2,"scheduled_start_time":"2026-12-01T20:00:00Z","scheduled_end_time":"2026-12-01T22:00:00Z","entity_type":3}'
 	c.guilds.events.fetch(sf(30), sf(6), false)!
 	hit(s, .get, '/guilds/30/scheduled-events/6')
-	c.guilds.events.edit(sf(30), sf(6), status: 4)!
+	c.guilds.events.edit(sf(30), sf(6), status: .canceled)!
 	hit(s, .patch, '/guilds/30/scheduled-events/6')
 	c.guilds.events.delete(sf(30), sf(6), '')!
 	hit(s, .delete, '/guilds/30/scheduled-events/6')
@@ -356,11 +356,11 @@ fn test_application_and_monetization_shorters() ! {
 	hit(s, .get, '/applications/99/entitlements')
 	assert query_of(s) == 'limit=100&exclude_ended=false&exclude_deleted=true&user_id=7&sku_ids=1,2'
 	s.next = '{"id":"80","sku_id":"1","application_id":"99","type":4}'
-	assert c.application.fetch_entitlement(sf(80))!.kind == 4
+	assert c.application.fetch_entitlement(sf(80))!.kind == .test_mode_purchase
 	hit(s, .get, '/applications/99/entitlements/80')
 	c.application.consume_entitlement(sf(80))!
 	hit(s, .post, '/applications/99/entitlements/80/consume')
-	c.application.create_test_entitlement(sf(1), sf(7), 2)!
+	c.application.create_test_entitlement(sf(1), sf(7), .user)!
 	hit(s, .post, '/applications/99/entitlements')
 	assert s.requests.last().body == '{"sku_id":"1","owner_id":"7","owner_type":2}'
 	c.application.delete_test_entitlement(sf(80))!
@@ -408,7 +408,7 @@ fn test_the_application_id_comes_from_discord_when_ready_did_not_give_it() ! {
 
 fn test_interaction_shorters() ! {
 	mut c, mut s := scripted_client()
-	c.interactions.reply(sf(3), 'tok', 4, content: 'hi', ephemeral: true)!
+	c.interactions.reply(sf(3), 'tok', .channel_message_with_source, content: 'hi', ephemeral: true)!
 	hit(s, .post, '/interactions/3/tok/callback')
 	assert s.requests.last().body == '{"type":4,"data":{"content":"hi","flags":64}}'
 	s.next = '{"id":"5","channel_id":"40","content":"hi"}'
@@ -455,7 +455,7 @@ fn test_invite_shorters() ! {
 	body := s.requests.last().body
 	assert body.contains('name="target_users_file"; filename="users.csv"\r\nContent-Type: text/csv\r\n\r\nusers\n7\n8\r\n')
 	s.next = '{"status":2,"total_users":2,"processed_users":2}'
-	assert c.invites.job_status('abc')!.status == 2
+	assert c.invites.job_status('abc')!.status == .completed
 	hit(s, .get, '/invites/abc/target-users/job-status')
 	c.invites.add_target_user('abc', sf(9))!
 	hit(s, .put, '/invites/abc/target-users/9')

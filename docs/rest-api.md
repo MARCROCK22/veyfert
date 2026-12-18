@@ -63,12 +63,11 @@ out as the parameter repeated: `author_id: [a, b]` sends `?author_id=a&author_id
 
 ## Enums
 
-- Integer enums are V enums, such as `api.ChannelTypes`: `int(api.ChannelTypes.guild_text)`.
+- Integer enums are V enums, such as `api.ChannelTypes`, and the fields have their type:
+  `kind: .guild_text`. They travel as numbers, and a number that Discord adds later is kept.
 - String enums are constants: `api.has_option_link`, `api.sorting_order_desc`,
-  `api.available_locales_enum_en_us`.
-
-Fields keep the wire type, `int` or `string`, since Discord adds values and an unknown value would
-fail to decode.
+  `api.available_locales_enum_en_us`. Their fields are `string`, since a value the spec lacks would
+  fail to decode as an enum.
 
 ## PATCH bodies
 
@@ -81,8 +80,8 @@ endpoints.update_guild(guild_id, api.GuildPatchRequestPartial{
 	description: discord.Nullable[string]{
 		is_null: true // clears the description
 	}
-	afk_timeout: discord.Nullable[int]{
-		value: 300
+	afk_timeout: discord.Nullable[api.AfkTimeouts]{
+		value: .five_minutes
 	}
 	// fields left out stay as they are
 })!
