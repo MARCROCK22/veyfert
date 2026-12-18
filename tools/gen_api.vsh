@@ -9,7 +9,7 @@ import net.http
 import strings
 import os
 
-const spec_commit = '3a21a01249a763cd47f1dfec3da91c5ba71bb974'
+const spec_commit = '1d9e9cc2ed937baa4d584a1d0fdc885979ea78cf'
 const keywords = ['type', 'default', 'fn', 'module', 'match', 'none', 'return', 'struct', 'interface',
 	'enum', 'const', 'import', 'in', 'is', 'or', 'go', 'spawn', 'select', 'lock', 'rlock', 'shared',
 	'atomic', 'asm', 'assert', 'break', 'continue', 'defer', 'else', 'false', 'true', 'for', 'if',

@@ -1,7 +1,7 @@
 # Every endpoint: veyfert.rest.api
 
 `veyfert.rest.api` has one function per endpoint of Discord's REST API, with the request and
-response models of Discord's OpenAPI spec: 250 endpoints, 447 models. It is generated, and it is
+response models of Discord's OpenAPI spec: 250 endpoints, 455 models. It is generated, and it is
 a separate module, so bots that do not import it do not compile it. Calls share the client's
 rate limits.
 

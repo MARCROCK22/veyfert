@@ -111,7 +111,8 @@ pub:
 	text string
 }
 
-// Min is the smallest value an integer or number option accepts.
+// Min is the smallest value an integer or number option accepts, or how many values a modal's
+// list takes at least.
 // Field attributes take a single value: `v fmt` flattens multi-argument field attributes
 // into a form that fails to compile with -prod.
 @[attribute]
@@ -120,7 +121,8 @@ pub:
 	value int
 }
 
-// Max is the largest value an integer or number option accepts.
+// Max is the largest value an integer or number option accepts, or how many values a modal's
+// list takes at most.
 @[attribute]
 pub struct Max {
 pub:
@@ -141,8 +143,8 @@ pub:
 	value int
 }
 
-// Channels limits a channel option to these types: comma-separated `ChannelTypes` names,
-// such as 'guild_text,guild_voice', or numbers.
+// Channels limits a channel option, or a modal's channel select, to these types:
+// comma-separated `ChannelTypes` names, such as 'guild_text,guild_voice', or numbers.
 @[attribute]
 pub struct Channels {
 pub:
@@ -203,6 +205,7 @@ mut:
 	min_length                ?int
 	max_length                ?int
 	autocomplete              ?bool
+	file_types                ?[]string
 }
 
 struct CommandJson {
@@ -514,6 +517,8 @@ fn option_schema[T](proto T) []OptionJson {
 				o.max_length = a.value
 			} $else $if a is Channels {
 				o.channel_types = parse_channel_types(a.types)
+			} $else $if a is FileTypes {
+				o.file_types = parse_file_types(a.types)
 			} $else $if a is Autocomplete {
 				o.autocomplete = true
 			}

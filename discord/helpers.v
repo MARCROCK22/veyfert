@@ -180,6 +180,18 @@ pub fn parse_color(text string) !int {
 	return int(hex.parse_uint(16, 32)!)
 }
 
+// Color is the RGB color a modal's color picker gives. A struct, because V takes an alias of int for
+// an int at compile time.
+pub struct Color {
+pub:
+	value int // such as 0x5865F2
+}
+
+// str writes the color as `#5865f2`.
+pub fn (c Color) str() string {
+	return '#${c.value:06x}'
+}
+
 // rgb builds a color from its parts, 0 to 255 each.
 pub fn rgb(r u8, g u8, b u8) int {
 	return int(r) << 16 | int(g) << 8 | int(b)

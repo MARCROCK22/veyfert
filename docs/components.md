@@ -52,9 +52,11 @@ enum Mood {
 @[veyfert.Modal(custom_id: 'feedback', title: 'Your feedback')]
 struct Feedback {
 mut:
-	text  string  @[veyfert.Label: 'Tell us'; veyfert.MaxLength: 500; veyfert.Paragraph]
-	email ?string @[veyfert.Desc: 'In case you want an answer'; veyfert.Label: 'Email']
-	mood  ?Mood   @[veyfert.Label: 'How are you?']
+	text    string              @[veyfert.Label: 'Tell us'; veyfert.MaxLength: 500; veyfert.Paragraph]
+	email   ?string             @[veyfert.Desc: 'In case you want an answer'; veyfert.Label: 'Email']
+	mood    ?Mood               @[veyfert.Label: 'How are you?'; veyfert.Radio]
+	about   ?[]discord.Channel  @[veyfert.Channels: 'guild_text'; veyfert.Label: 'Which channels?'; veyfert.Max: 3]
+	capture ?discord.Attachment @[veyfert.FileTypes: 'image'; veyfert.Label: 'A screenshot']
 }
 
 fn (f Feedback) submit(mut ctx veyfert.ModalContext) ! {
@@ -105,11 +107,11 @@ fn main() {
 
 | Constructor | Component |
 |---|---|
-| `action_row(components...)` | A row of up to 5 buttons, or one select |
+| `action_row(components...)` | A row of up to 5 buttons and overflow menus, or one select |
 | `button(style:, label:, custom_id:, url:, emoji:, disabled:)` | A button; with `url` it is a link button |
 | `string_select(custom_id:, options:, placeholder:, min_values:, max_values:)` | A select of your options |
 | `user_select`, `role_select`, `mentionable_select`, `channel_select` | Selects that Discord fills; `default_values` preselects, `channel_types` filters |
-| `text_input(custom_id:, style:, placeholder:, value:, min_length:, max_length:)` | A text field, inside a modal `label` |
+| `overflow_menu(groups...)` | A "…" button that opens up to 8 actions, in a row or beside a `section`; veyfert sends it as v2 |
 
 Components v2 lay out a whole message. veyfert sets the IS_COMPONENTS_V2 flag when it sees one:
 
@@ -131,9 +133,42 @@ ctx.write(
 )!
 ```
 
-`text_display`, `section`, `thumbnail`, `media_gallery`, `file_component`, `separator` and
-`container` are the v2 blocks. Modals add `label`, `file_upload`, `radio_group`,
-`checkbox_group` and `checkbox`.
+`text_display`, `section`, `thumbnail`, `media_gallery`, `file_component`, `separator`,
+`container` and `collapsible` are the v2 blocks. A thumbnail has a `size`, from `.small` to
+`.large`.
+
+A collapsible has rows that open on a click, and an overflow menu has actions in groups:
+
+```v
+ctx.write(
+	components: [
+		discord.section(['## Release 2.0'], discord.overflow_menu(discord.MenuGroup{
+			label: 'Release'
+			items: [
+				discord.menu_item(label: 'Announce', custom_id: 'release:announce'),
+				discord.menu_item(label: 'Changelog', url: 'https://vlang.io'),
+			]
+		}, discord.MenuGroup{
+			items: [discord.menu_item(label: 'Delete', custom_id: 'release:delete', style: .danger)]
+		})),
+		discord.collapsible(discord.CollapsibleItem{
+			label:      'What is new'
+			expanded:   true
+			components: [discord.text_display('Collapsibles, menus and colors.')]
+		}, discord.CollapsibleItem{
+			label:       'Fixes'
+			description: 'Four of them'
+			components:  [discord.text_display('The details.')]
+		}),
+	]
+)!
+```
+
+A menu item with a `custom_id` reaches the component handlers as a button does.
+
+The inputs of modals come from the fields of a struct ([below](#modals)). `discord.label`,
+`text_input`, `file_upload`, `radio_group`, `checkbox_group`, `checkbox` and `color_picker`
+build them by hand.
 
 ## Handlers
 
@@ -176,8 +211,22 @@ Handlers have `on_before_guards`, `on_guard_stop`, `on_guard_error`, `on_run_err
 ## Modals
 
 A modal is a struct with `@[veyfert.Modal(custom_id: 'id', title: 'Title')]`. Its fields with
-`@[veyfert.Label: '...']` are inputs: `string` (required) or `?string`, or an enum (a select),
-with `Paragraph`, `Placeholder: 'hint'`, `MinLength`, `MaxLength` and `Desc`.
+`@[veyfert.Label: '...']` are its inputs, from 1 to 5. The type sets the input, and `?T` makes it
+optional:
+
+| Field type | Input | Attributes |
+|---|---|---|
+| `string` | A line of text | `Paragraph` for several lines, `Placeholder`, `MinLength`, `MaxLength` |
+| an enum | A select with its values | `Placeholder`, or `Radio` for a radio group (2 to 10 values) |
+| a list of an enum | A select of several values | `Placeholder`, `Min`, `Max`, or `Checkboxes` for a checkbox group (up to 10 values) |
+| `bool` | A checkbox | |
+| `discord.User`, `Member`, `Role`, `Channel`, `Mentionable` | A select of one | `Placeholder`, `Channels` for the channel types |
+| a list of one of those | A select of several, up to 25 | The same, `Min` and `Max` |
+| `discord.Attachment`, or a list of it | A file upload, of up to 10 files | `FileTypes`, `Min` and `Max` |
+| `discord.Color` | A color picker; `color.value` is its RGB number, and as text it is `#5865f2` | |
+
+`Desc` adds a line under any label, and `@[veyfert.Label: 'Text']` on an enum's value changes what
+users read. Other types do not compile.
 
 - `ctx.modal(Feedback{})!` opens it as the answer to a command or a component, prefilled with the
   fields' values.

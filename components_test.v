@@ -81,6 +81,49 @@ fn test_v2_components_nest_their_single_children_as_objects() {
 	assert json2.encode(input) == '{"type":18,"label":"Your name","description":"As shown","component":{"type":4,"custom_id":"name","style":1,"max_length":32}}'
 }
 
+fn test_collapsibles_and_overflow_menus_are_written_as_discord_reads_them() {
+	notes := discord.collapsible(discord.CollapsibleItem{
+		label:      'New'
+		expanded:   true
+		components: [discord.text_display('Bort')]
+	}, discord.CollapsibleItem{
+		label:       'Fixes'
+		description: 'Four'
+		components:  [discord.text_display('Cows')]
+	})
+	assert json2.encode(notes) == '{"type":24,"items":[{"label":"New","expanded":true,"components":[{"type":10,"content":"Bort"}]},{"label":"Fixes","description":"Four","expanded":false,"components":[{"type":10,"content":"Cows"}]}]}'
+	more := discord.overflow_menu(discord.MenuGroup{
+		label: 'More'
+		items: [
+			discord.menu_item(label: 'Kick', custom_id: 'kick'),
+			discord.menu_item(
+				label:       'Ban'
+				custom_id:   'ban'
+				style:       .danger
+				description: 'For good'
+				disabled:    true
+			),
+		]
+	}, discord.MenuGroup{
+		items: [discord.menu_item(label: 'History', url: 'https://x.dev')]
+	})
+	assert json2.encode(more) == '{"type":25,"groups":[{"label":"More","components":[{"type":26,"custom_id":"kick","style":1,"label":"Kick"},{"type":26,"custom_id":"ban","style":2,"label":"Ban","disabled":true,"description":"For good"}]},{"components":[{"type":26,"style":3,"label":"History","url":"https://x.dev"}]}]}'
+	assert json2.encode(discord.section(['x'], more)).contains('"accessory":{"type":25,"groups":[')
+	assert json2.encode(discord.thumbnail('https://x.dev/a.png', size: .small)) == '{"type":11,"media":{"url":"https://x.dev/a.png"},"size":4}'
+	assert json2.encode(discord.color_picker('accent', default: 0x5865F2, required: false)) == '{"type":28,"custom_id":"accent","required":false,"default":5793266}'
+	assert json2.encode(discord.checkbox('ok', true)) == '{"type":23,"custom_id":"ok","default":true}'
+}
+
+fn test_an_overflow_menu_in_a_row_needs_components_v2() ! {
+	more := discord.overflow_menu(discord.MenuGroup{
+		items: [discord.menu_item(label: 'Kick', custom_id: 'kick')]
+	})
+	payload := message_payload(
+		components: [discord.action_row(discord.button(label: 'a', custom_id: 'a'), more)]
+	)!
+	assert (payload.flags or { 0 }) == discord.message_flag_components_v2
+}
+
 fn test_the_payload_sets_flags_and_validates_embeds() ! {
 	v2 := message_payload(components: [discord.text_display('hi')], ephemeral: true)!
 	assert (v2.flags or { 0 }) == discord.message_flag_components_v2 | discord.message_flag_ephemeral
@@ -229,6 +272,104 @@ fn test_a_submitted_modal_fills_the_form() {
 	// Older modals send their inputs inside action rows.
 	c.handle_interaction(interaction(5, '{"custom_id":"feedback","components":[{"type":1,"components":[{"type":4,"custom_id":"text","value":"old"}]}]}'))
 	assert last_body(rec) == '{"type":4,"data":{"content":"old|-|happy"}}'
+}
+
+enum Day {
+	monday  @[Label: 'Monday']
+	tuesday
+	wednesday
+}
+
+@[Modal(custom_id: 'pickers', title: 'Pick')]
+struct Pickers {
+mut:
+	who   discord.User         @[Label: 'Who'; Placeholder: 'Someone']
+	roles ?[]discord.Role      @[Label: 'Roles'; Max: 3]
+	where []discord.Channel    @[Channels: 'guild_text,guild_voice'; Label: 'Where']
+	any   ?discord.Mentionable @[Label: 'Any']
+	staff []discord.Member     @[Label: 'Staff'; Min: 2]
+}
+
+fn (p Pickers) submit(mut ctx ModalContext) ! {
+	roles := p.roles or { []discord.Role{} }
+	any := if m := p.any { m.id.str() } else { '-' }
+	ctx.write(
+		content: '${p.who.username}|${roles.map(it.name)}|${p.where.map(it.id.str())}|${any}|${p.staff.map((it.user or {
+			discord.User{}
+		}).username)}'
+	)!
+}
+
+@[Modal(custom_id: 'choices', title: 'Choose')]
+struct Choices {
+	note string // a dependency: no @[Label]
+mut:
+	day    Day           @[Label: 'Day'; Radio]
+	days   []Day         @[Checkboxes; Label: 'Days'; Max: 2]
+	moods  ?[]Mood       @[Label: 'Moods']
+	agree  bool          @[Label: 'Agree']
+	accent discord.Color @[Label: 'Accent']
+}
+
+fn (c Choices) submit(mut ctx ModalContext) ! {
+	moods := c.moods or { []Mood{} }
+	ctx.write(content: '${c.note}|${c.day}|${c.days}|${moods}|${c.agree}|${c.accent}')!
+}
+
+@[Modal(custom_id: 'files', title: 'Send')]
+struct Files {
+mut:
+	logo   discord.Attachment    @[FileTypes: 'image, .svg'; Label: 'Logo']
+	extra  ?[]discord.Attachment @[Label: 'More']
+	banner ?discord.Color        @[Label: 'Banner']
+}
+
+fn (f Files) submit(mut ctx ModalContext) ! {
+	extra := f.extra or { []discord.Attachment{} }
+	banner := if color := f.banner { color.str() } else { 'none' }
+	ctx.write(content: '${f.logo.filename}|${extra.map(it.filename)}|${banner}')!
+}
+
+fn test_a_modal_has_an_input_for_each_type() {
+	assert json2.encode(modal_json(Pickers{
+		who: discord.User{
+			id: discord.Snowflake{7}
+		}
+	}).components) == '[{"type":18,"label":"Who","component":{"type":5,"custom_id":"who","placeholder":"Someone","required":true,"default_values":[{"id":"7","type":"user"}]}},{"type":18,"label":"Roles","component":{"type":6,"custom_id":"roles","max_values":3,"required":false}},{"type":18,"label":"Where","component":{"type":8,"custom_id":"where","max_values":25,"required":true,"channel_types":[0,2]}},{"type":18,"label":"Any","component":{"type":7,"custom_id":"any","required":false}},{"type":18,"label":"Staff","component":{"type":5,"custom_id":"staff","min_values":2,"max_values":25,"required":true}}]'
+	assert json2.encode(modal_json(Choices{
+		days:  [.tuesday]
+		agree: true
+	}).components) == '[{"type":18,"label":"Day","component":{"type":21,"custom_id":"day","required":true,"options":[{"label":"Monday","value":"monday"},{"label":"tuesday","value":"tuesday"},{"label":"wednesday","value":"wednesday"}]}},{"type":18,"label":"Days","component":{"type":22,"custom_id":"days","max_values":2,"required":true,"options":[{"label":"Monday","value":"monday"},{"label":"tuesday","value":"tuesday","default":true},{"label":"wednesday","value":"wednesday"}]}},{"type":18,"label":"Moods","component":{"type":3,"custom_id":"moods","max_values":2,"required":false,"options":[{"label":"Happy","value":"happy"},{"label":"tired","value":"tired"}]}},{"type":18,"label":"Agree","component":{"type":23,"custom_id":"agree","default":true}},{"type":18,"label":"Accent","component":{"type":28,"custom_id":"accent","required":true}}]'
+	assert json2.encode(modal_json(Files{
+		banner: discord.Color{}
+	}).components) == '[{"type":18,"label":"Logo","component":{"type":19,"custom_id":"logo","required":true,"file_types":["image",".svg"]}},{"type":18,"label":"More","component":{"type":19,"custom_id":"extra","max_values":10,"required":false}},{"type":18,"label":"Banner","component":{"type":28,"custom_id":"banner","required":false,"default":0}}]'
+}
+
+fn test_a_submitted_modal_fills_every_type() {
+	mut c, rec := recording_client()
+	c.modals.add(Pickers{})
+	c.modals.add(Choices{
+		note: 'dep'
+	})
+	c.modals.add(Files{})
+	users := '"users":{"7":{"id":"7","username":"ana"},"8":{"id":"8","username":"bob"}},"members":{"7":{"roles":[]},"8":{"roles":[]}}'
+	c.handle_interaction(interaction(5, '{"custom_id":"pickers","components":[{"type":18,"component":{"type":5,"custom_id":"who","values":["7"]}},{"type":18,"component":{"type":6,"custom_id":"roles","values":["31","32"]}},{"type":18,"component":{"type":8,"custom_id":"where","values":["40"]}},{"type":18,"component":{"type":7,"custom_id":"any","values":["31"]}},{"type":18,"component":{"type":5,"custom_id":"staff","values":["8","7"]}}],"resolved":{${users},"roles":{"31":{"id":"31","name":"mods"},"32":{"id":"32","name":"vips"}},"channels":{"40":{"id":"40","type":0,"name":"general"}}}}'))
+	assert answer_text(rec) == "ana|['mods', 'vips']|['40']|31|['bob', 'ana']"
+	// What was left empty comes as an empty list.
+	c.handle_interaction(interaction(5, '{"custom_id":"pickers","components":[{"type":18,"component":{"type":5,"custom_id":"who","values":["7"]}},{"type":18,"component":{"type":6,"custom_id":"roles","values":[]}},{"type":18,"component":{"type":8,"custom_id":"where","values":["40"]}},{"type":18,"component":{"type":7,"custom_id":"any","values":[]}},{"type":18,"component":{"type":5,"custom_id":"staff","values":["8","7"]}}],"resolved":{${users},"channels":{"40":{"id":"40","type":0,"name":"general"}}}}'))
+	assert answer_text(rec) == "ana|[]|['40']|-|['bob', 'ana']"
+	c.handle_interaction(interaction(5, '{"custom_id":"choices","components":[{"type":18,"component":{"type":21,"custom_id":"day","value":"tuesday"}},{"type":18,"component":{"type":22,"custom_id":"days","values":["monday","wednesday"]}},{"type":18,"component":{"type":3,"custom_id":"moods","values":["tired"]}},{"type":18,"component":{"type":23,"custom_id":"agree","value":true}},{"type":18,"component":{"type":28,"custom_id":"accent","value":16777215}}]}'))
+	assert answer_text(rec) == 'dep|tuesday|[monday, wednesday]|[tired]|true|#ffffff'
+	c.handle_interaction(interaction(5, '{"custom_id":"files","components":[{"type":18,"component":{"type":19,"custom_id":"logo","values":["91"]}},{"type":18,"component":{"type":19,"custom_id":"extra","values":[]}},{"type":18,"component":{"type":28,"custom_id":"banner","value":null}}],"resolved":{"attachments":{"91":{"id":"91","filename":"logo.png","size":3,"url":"u","proxy_url":"p"}}}}'))
+	assert answer_text(rec) == 'logo.png|[]|none'
+	c.handle_interaction(interaction(5, '{"custom_id":"files","components":[{"type":18,"component":{"type":19,"custom_id":"logo","values":["91"]}},{"type":18,"component":{"type":28,"custom_id":"banner","value":0}}],"resolved":{"attachments":{"91":{"id":"91","filename":"logo.png","size":3,"url":"u","proxy_url":"p"}}}}'))
+	assert answer_text(rec) == 'logo.png|[]|#000000'
+}
+
+// answer_text is the content of the last answer to an interaction.
+fn answer_text(rec &Recorder) string {
+	sent := json2.decode[Callback[MessagePayload]](last_body(rec)) or { return last_body(rec) }
+	return sent.data.content or { '' }
 }
 
 // wait_collector blocks until a wait_for has registered, so a test dispatches after it.

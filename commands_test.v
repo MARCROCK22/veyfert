@@ -72,7 +72,7 @@ mut:
 	role   ?discord.Role        @[Desc: 'A role']
 	place  ?discord.Channel     @[Channels: 'guild_text,guild_voice'; Desc: 'A channel']
 	thing  ?discord.Mentionable @[Desc: 'Someone or a role']
-	file   ?discord.Attachment  @[Desc: 'A file']
+	file   ?discord.Attachment  @[Desc: 'A file'; FileTypes: 'image, .pdf']
 	big    ?i64                 @[Desc: 'A big number']
 	ratio  ?f64                 @[Desc: 'A ratio']
 	topic  ?string              @[Autocomplete; Desc: 'A topic']
@@ -118,6 +118,7 @@ fn test_the_schema_comes_from_the_type() {
 	assert text.contains('"choices":[{"name":"Most relevant","value":"relevance"},{"name":"newest","value":"newest"}]')
 	assert text.contains('"name":"place","description":"A channel","required":false,"channel_types":[0,2]}')
 	assert text.contains('"name":"topic","description":"A topic","required":false,"autocomplete":true}')
+	assert text.contains('"name":"file","description":"A file","required":false,"file_types":["image",".pdf"]}')
 }
 
 fn test_options_fill_the_fields_from_the_interaction() {

@@ -30,6 +30,10 @@ pub enum ComponentType {
 	radio_group        = 21
 	checkbox_group     = 22
 	checkbox           = 23
+	collapsible        = 24
+	overflow_menu      = 25
+	menu_action_item   = 26
+	color_picker       = 28
 }
 
 pub enum ButtonStyle {
@@ -39,6 +43,21 @@ pub enum ButtonStyle {
 	danger    = 4
 	link      = 5
 	premium   = 6
+}
+
+pub enum MenuItemStyle {
+	default = 1
+	danger  = 2
+	link    = 3
+}
+
+// ThumbnailSize is how big a thumbnail is; the responsive sizes shrink when there is less room.
+pub enum ThumbnailSize {
+	large_responsive
+	large
+	medium_responsive
+	medium
+	small
 }
 
 pub enum TextInputStyle {
@@ -116,18 +135,27 @@ pub:
 	media          ?Media
 	description    ?string
 	spoiler        ?bool
-	items          ?[]MediaItem
+	items          ?RawJson // the media of a gallery, or the items of a collapsible
 	file           ?Media
 	divider        ?bool
 	spacing        ?int
 	accent_color   ?int
-	default        ?bool
+	default        ?RawJson // whether a checkbox is checked, or the color of a color picker
 	file_types     ?[]string
 	components     ?[]Component
+	groups         ?[]MenuGroup
+	size           ?int
 	// The one child of a section (`accessory`) or of a label (`component`). V structs cannot
 	// hold themselves, so the constructors store it already encoded.
 	accessory ?RawJson
 	component ?RawJson
+}
+
+// needs_v2 tells whether a message with this component at its top needs the flag
+// IS_COMPONENTS_V2: anything but a row of buttons or a select does.
+pub fn (c Component) needs_v2() bool {
+	children := c.components or { []Component{} }
+	return c.kind != .action_row || children.any(it.kind == .overflow_menu)
 }
 
 pub fn action_row(components ...Component) Component {
@@ -161,6 +189,50 @@ pub fn button(opts ButtonOptions) Component {
 		sku_id:    opts.sku_id
 		disabled:  if opts.disabled { true } else { none }
 		id:        opts.id
+	}
+}
+
+// MenuGroup is a group of an overflow menu: 1 to 8 `menu_item`s under an optional header.
+pub struct MenuGroup {
+pub:
+	label ?string
+	items []Component @[json: 'components']
+}
+
+// overflow_menu is a button that opens a menu of actions: 1 to 8 groups with at most 8 items in
+// all. It goes in an action row, beside buttons, or beside the texts of a `section`.
+pub fn overflow_menu(groups ...MenuGroup) Component {
+	return Component{
+		kind:   .overflow_menu
+		groups: groups
+	}
+}
+
+@[params]
+pub struct MenuItemOptions {
+pub:
+	label       string @[required]
+	style       MenuItemStyle = .default
+	description ?string
+	emoji       ?Emoji
+	custom_id   ?string // what handlers route on; link items have none
+	url         ?string // a link item; the style becomes .link
+	disabled    bool
+	id          ?int
+}
+
+// menu_item is an action of an overflow menu. A click on it arrives as a button's does.
+pub fn menu_item(opts MenuItemOptions) Component {
+	return Component{
+		kind:        .menu_action_item
+		style:       if opts.url != none { int(MenuItemStyle.link) } else { int(opts.style) }
+		label:       opts.label
+		description: opts.description
+		emoji:       opts.emoji
+		custom_id:   opts.custom_id
+		url:         opts.url
+		disabled:    if opts.disabled { true } else { none }
+		id:          opts.id
 	}
 }
 
@@ -251,7 +323,7 @@ pub fn text_display(content string) Component {
 	}
 }
 
-// section shows up to 3 texts with a button or a thumbnail beside them.
+// section shows up to 3 texts with a button, an overflow menu or a thumbnail beside them.
 pub fn section(texts []string, accessory Component) Component {
 	return Component{
 		kind:       .section
@@ -265,6 +337,7 @@ pub struct MediaOptions {
 pub:
 	description ?string // alt text
 	spoiler     bool
+	size        ?ThumbnailSize // thumbnails only; by default .large_responsive
 }
 
 pub fn thumbnail(url string, opts MediaOptions) Component {
@@ -273,13 +346,32 @@ pub fn thumbnail(url string, opts MediaOptions) Component {
 		media:       Media{url}
 		description: opts.description
 		spoiler:     if opts.spoiler { true } else { none }
+		size:        if size := opts.size { int(size) } else { none }
 	}
 }
 
 pub fn media_gallery(items ...MediaItem) Component {
 	return Component{
 		kind:  .media_gallery
-		items: items
+		items: RawJson{json2.encode(items)}
+	}
+}
+
+// CollapsibleItem is a part of a `collapsible` that users open and close.
+pub struct CollapsibleItem {
+pub:
+	label       string
+	description ?string
+	expanded    bool        // whether it starts open
+	components  []Component // action rows, sections, texts, galleries, files and separators
+}
+
+// collapsible shows 1 to 10 items that each user opens and closes; the bot hears nothing of it.
+// It goes at the top of a message or in a `container`.
+pub fn collapsible(items ...CollapsibleItem) Component {
+	return Component{
+		kind:  .collapsible
+		items: RawJson{json2.encode(items)}
 	}
 }
 
@@ -324,7 +416,8 @@ pub fn container(components []Component, opts ContainerOptions) Component {
 	}
 }
 
-// label titles one modal input: a text input, a select, a file upload or a choice group.
+// label titles one modal input: a text input, a select, a file upload, a choice group, a
+// checkbox or a color picker.
 pub fn label(text string, input Component, description ?string) Component {
 	return Component{
 		kind:        .label
@@ -378,7 +471,24 @@ pub fn checkbox(custom_id string, checked bool) Component {
 	return Component{
 		kind:      .checkbox
 		custom_id: custom_id
-		default:   if checked { true } else { none }
+		default:   if checked { RawJson{'true'} } else { none }
+	}
+}
+
+@[params]
+pub struct ColorPickerOptions {
+pub:
+	required ?bool
+	default  ?int // the color it starts with, such as 0x5865F2
+}
+
+// color_picker asks for a color in a modal; put it in a `label`.
+pub fn color_picker(custom_id string, opts ColorPickerOptions) Component {
+	return Component{
+		kind:      .color_picker
+		custom_id: custom_id
+		required:  opts.required
+		default:   if color := opts.default { RawJson{color.str()} } else { none }
 	}
 }
 

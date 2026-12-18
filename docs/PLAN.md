@@ -907,10 +907,13 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] `upload_commands(guild_id:)` sent the entry point command too (Seyfert's #486).
   - [x] `Channel.permissions` was documented as the bot's permissions; `app_permissions` added.
 - Components:
-  - [ ] Collapsible, Overflow Menu, Menu Action Item, Color Picker, and the thumbnail's size.
-  - [ ] Typed modals with every input: selects of users, roles, channels and mentionables, file
+  - [x] Collapsible, Overflow Menu, Menu Action Item, Color Picker, and the thumbnail's size.
+  - [x] Typed modals with every input: selects of users, roles, channels and mentionables, file
     uploads, radio groups, checkbox groups, checkboxes and colors.
-  - [ ] `veyfert.rest.api` generated from the spec of 2026-12-17.
+  - [x] `file_types` on attachment options and file uploads (`@[FileTypes]`).
+  - [x] `veyfert.rest.api` generated from the spec of 2026-12-17 (`1d9e9cc`): 455 structs.
+  - Not covered by the typed modals: inputs whose choices are only known at run time, and text
+    displays between the inputs.
 - Guards:
   - [ ] Stages: before the permissions, before the options, after them (Seyfert's #485).
 - Found in the same comparison and left for later; nobody asked for them yet:
@@ -918,9 +921,8 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     is written before the listeners run, so a deleted message's content is lost.
   - [ ] Fields that the hand-written models lack, above all in `Message`, `Channel`, `Guild`,
     `Role` and `Attachment`.
-  - [ ] Small changes of Discord's: `is_spoiler` on attachments, `file_types` on attachment
-    options, obfuscated channels (flag `1 << 17`), AVIF on the CDN, `Message.actor`, the content
-    scanning flags and audio embeds.
+  - [ ] Small changes of Discord's: `is_spoiler` on attachments, obfuscated channels (flag
+    `1 << 17`), AVIF on the CDN, `Message.actor`, the content scanning flags and audio embeds.
 
 ## 7. Risks and V gaps found
 

@@ -162,7 +162,7 @@ type, and `?T` makes it optional:
 | `discord.Channel` | a channel; `@[veyfert.Channels: 'guild_text,guild_voice']` limits the types |
 | `discord.Role` | a role |
 | `discord.Mentionable` | a user or a role |
-| `discord.Attachment` | a file |
+| `discord.Attachment` | a file; `@[veyfert.FileTypes: 'image,.pdf']` limits the extensions |
 
 Numbers take `Min` and `Max`, text takes `MinLength` and `MaxLength`, and `Autocomplete` asks
 the command for suggestions while the user types. Fields without `@[Desc]` are not options:

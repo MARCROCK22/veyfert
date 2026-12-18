@@ -114,7 +114,7 @@ fn message_payload(opts MessageOptions) !MessagePayload {
 		flags |= discord.message_flag_ephemeral
 	}
 	if components := opts.components {
-		if components.any(it.kind != .action_row) {
+		if components.any(it.needs_v2()) {
 			flags |= discord.message_flag_components_v2
 		}
 	}

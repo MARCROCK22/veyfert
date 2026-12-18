@@ -1,6 +1,5 @@
 module veyfert
 
-import json2
 import regex
 import time
 import veyfert.discord
@@ -44,26 +43,6 @@ fn check_regex(pattern string, owner string) {
 	regex.regex_opt(pattern) or {
 		panic('veyfert: the @[CustomIdRegex] of ${owner} is not a valid expression: ${err}')
 	}
-}
-
-// Modal declares a modal: the fields with @[Label] are its inputs, and `submit` runs with them
-// filled when a user sends it. A string field is a text input, and an enum field a select.
-@[attribute]
-pub struct Modal {
-pub:
-	custom_id string
-	title     string
-}
-
-// Paragraph makes a modal text input span several lines.
-@[attribute]
-pub struct Paragraph {}
-
-// Placeholder is the hint an empty modal input shows.
-@[attribute]
-pub struct Placeholder {
-pub:
-	text string
 }
 
 // HandlerGuard is a guard for component and modal handlers: a field whose type implements it
@@ -272,7 +251,9 @@ pub fn (mut ctx InteractionContext) wait_for_modal[T](form T, timeout time.Durat
 	}, timeout)?
 	data := i.data or { discord.InteractionData{} }
 	mut filled := form
-	fill_modal(mut filled, modal_values(data.components or { discord.RawJson{} })) or { return none }
+	fill_modal(mut filled, modal_values(data.components or { discord.RawJson{} }), data.resolved or {
+		discord.Resolved{}
+	}) or { return none }
 	return filled, &ModalContext{
 		interaction: i
 		client:      ctx.client
@@ -426,7 +407,7 @@ struct ModalRegexRoute {
 // guards, `submit` and on_after_run.
 fn (b ModalBound[T]) invoke(mut ctx ModalContext, values map[string][]string) {
 	mut form := b.proto
-	fill_modal(mut form, values) or {
+	fill_modal(mut form, values, ctx.resolved()) or {
 		ctx.reply_error(content: 'Invalid form: ${err.msg()}.') or {}
 		return
 	}
@@ -621,154 +602,4 @@ fn (mut c Client) run_modal(i discord.Interaction, inline &InlineReply) {
 		}
 	}
 	c.logger.warn('no handler for the modal `${custom_id}`')
-}
-
-// modal_json builds a modal from the fields of T that have @[Label], in their order.
-fn modal_json[T](form T) ModalJson {
-	mut m := ModalJson{}
-	$for a in T.attributes {
-		$if a is Modal {
-			m.custom_id = a.custom_id
-			m.title = a.title
-		}
-	}
-	if m.custom_id == '' || m.title == '' {
-		panic('veyfert: ${T.name} needs @[veyfert.Modal(custom_id: ..., title: ...)]')
-	}
-	$for field in T.fields {
-		mut description := ?string(none)
-		mut placeholder := ?string(none)
-		mut style := discord.TextInputStyle.short
-		mut min := ?int(none)
-		mut max := ?int(none)
-		$for a in field.attributes {
-			$if a is Desc {
-				description = a.text
-			} $else $if a is Placeholder {
-				placeholder = a.text
-			} $else $if a is Paragraph {
-				style = .paragraph
-			} $else $if a is MinLength {
-				min = a.value
-			} $else $if a is MaxLength {
-				max = a.value
-			}
-		}
-		$for a in field.attributes {
-			$if a is Label {
-				mut input := discord.Component{}
-				mut choices := []ChoiceJson{}
-				$if field.is_enum {
-					$if field.is_option {
-						choices = enum_choices_opt(form.$(field.name))
-					} $else {
-						choices = enum_choices(form.$(field.name))
-					}
-					input = discord.string_select(
-						custom_id:   field.name
-						placeholder: placeholder
-						required:    !field.is_option
-						options:     choices.map(discord.SelectOption{
-							label: it.name
-							value: it.value
-						})
-					)
-				} $else $if field.typ is string {
-					value := form.$(field.name)
-					input = discord.text_input(
-						custom_id:   field.name
-						style:       style
-						placeholder: placeholder
-						value:       if value != '' { value } else { none }
-						required:    true
-						min_length:  min
-						max_length:  max
-					)
-				} $else $if field.typ is ?string {
-					input = discord.text_input(
-						custom_id:   field.name
-						style:       style
-						placeholder: placeholder
-						value:       form.$(field.name)
-						required:    false
-						min_length:  min
-						max_length:  max
-					)
-				} $else {
-					$compile_error('veyfert: unsupported modal field type; use string, ?string, an enum or ?enum')
-				}
-				m.components << discord.label(a.text, input, description)
-			}
-		}
-	}
-	if m.components.len == 0 || m.components.len > 5 {
-		panic('veyfert: the modal ${T.name} has ${m.components.len} inputs; Discord allows 1 to 5')
-	}
-	return m
-}
-
-// fill_modal copies the values a user sent into the fields of `form`.
-fn fill_modal[T](mut form T, values map[string][]string) ! {
-	$for field in T.fields {
-		$for a in field.attributes {
-			$if a is Label {
-				got := values[field.name] or { []string{} }
-				value := if got.len > 0 { got[0] } else { '' }
-				$if field.is_enum {
-					if value != '' {
-						$if field.is_option {
-							form.$(field.name) = parse_enum_opt(form.$(field.name), value)!
-						} $else {
-							form.$(field.name) = int(parse_enum(form.$(field.name), value)!)
-						}
-					} else if !field.is_option {
-						return error('`${field.name}` is missing')
-					}
-				} $else $if field.typ is string {
-					form.$(field.name) = value
-				} $else $if field.typ is ?string {
-					if value != '' {
-						form.$(field.name) = value
-					}
-				}
-			}
-		}
-	}
-}
-
-// modal_values reads a modal submission: custom_id to the values sent. Inputs come inside labels
-// or, in older modals, inside action rows.
-fn modal_values(components discord.RawJson) map[string][]string {
-	mut out := map[string][]string{}
-	if components.text != '' {
-		tree := json2.decode[json2.Any](components.text) or { return out }
-		collect_values(tree, mut out)
-	}
-	return out
-}
-
-fn collect_values(node json2.Any, mut out map[string][]string) {
-	match node {
-		[]json2.Any {
-			for child in node {
-				collect_values(child, mut out)
-			}
-		}
-		map[string]json2.Any {
-			if id := node['custom_id'] {
-				if value := node['value'] {
-					out[id.str()] = [value.str()]
-				} else if values := node['values'] {
-					out[id.str()] = values.as_array().map(it.str())
-				}
-			}
-			if child := node['component'] {
-				collect_values(child, mut out)
-			}
-			if children := node['components'] {
-				collect_values(children, mut out)
-			}
-		}
-		else {}
-	}
 }

@@ -76,6 +76,17 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   `on_before_options` therefore runs before a prefix command's arguments are known, and command
   observers also hear of the prefix commands whose arguments were wrong.
 - `@[Guilds]` on an entry point command panics at registration: Discord only has it globally.
+- Discord's components of December 2026: `discord.collapsible`, `overflow_menu` with `menu_item`,
+  `color_picker`, and `size` on `thumbnail`. `Component.items` and `Component.default` hold
+  different types depending on the component, so they are now `?RawJson`: build components with the
+  functions of `veyfert.discord`.
+- A modal's fields take every input of Discord: selects of `discord.User`, `Member`, `Role`,
+  `Channel` and `Mentionable`, `discord.Attachment` uploads, lists for several values, `bool`
+  checkboxes, `discord.Color`, and `@[Radio]` and `@[Checkboxes]` for enums. A modal whose field has
+  another type no longer compiles.
+- `@[FileTypes: 'image,.pdf']` limits the files of an attachment option or of a modal's upload.
+- `veyfert.rest.api` comes from Discord's spec of 2026-12-17, which renamed `ApplicationFormPartial`
+  to `ApplicationUpdateFormPartial`.
 - `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
   run it, and `c.shard_total()` is the bot's shard count (#2).
 
