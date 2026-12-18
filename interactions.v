@@ -56,10 +56,19 @@ mut:
 
 type HandlerGuardFn = fn (mut ctx InteractionContext) !
 
-fn handler_guard_fn[G HandlerGuard](g G) HandlerGuardFn {
-	return fn [g] [G](mut ctx InteractionContext) ! {
-		mut copy := g
-		check_handler_guard(mut copy, mut ctx)!
+// StagedHandlerGuard is a guard of every component handler or modal, with its stage.
+struct StagedHandlerGuard {
+	stage GuardStage
+	run   HandlerGuardFn = unsafe { nil }
+}
+
+fn staged_handler_guard[G HandlerGuard](g G) StagedHandlerGuard {
+	return StagedHandlerGuard{
+		stage: guard_stage(g)
+		run:   fn [g] [G](mut ctx InteractionContext) ! {
+			mut copy := g
+			check_handler_guard(mut copy, mut ctx)!
+		}
 	}
 }
 
@@ -279,11 +288,15 @@ struct ComponentBound[T] {
 	proto T
 }
 
-// invoke runs a component handler: on_before_guards, the global handler guards, its own guards,
-// `run` and on_after_run.
+// invoke runs a component handler: its guards by stage, with on_before_guards ahead of the last
+// one, `run` and on_after_run.
 fn (b ComponentBound[T]) invoke(mut ctx ComponentContext) {
 	mut handler := b.proto
-	if !handler_guards(mut handler, mut ctx, ctx.client.components.guards) {
+	guards := ctx.client.components.guards
+	if !handler_guards(mut handler, mut ctx, guards, .before_permissions)
+		|| !handler_guards(mut handler, mut ctx, guards, .before_options)
+		|| !handler_before_guards(handler, mut ctx)
+		|| !handler_guards(mut handler, mut ctx, guards, .after_options) {
 		return
 	}
 	$for m in T.methods {
@@ -325,13 +338,13 @@ mut:
 	exact    map[string]ComponentInvoker
 	prefixes []PrefixRoute // longest first
 	regexes  []RegexRoute  // in the order they were added
-	guards   []HandlerGuardFn
+	guards   []StagedHandlerGuard
 	next_seq int
 }
 
 // use adds a guard that runs before every component handler, ahead of its own guards.
 pub fn (mut r Components) use[G HandlerGuard](g G) {
-	r.guards << handler_guard_fn(g)
+	r.guards << staged_handler_guard(g)
 }
 
 // add registers a handler: a struct with @[CustomId] or @[CustomIdPrefix] and
@@ -403,15 +416,21 @@ struct ModalRegexRoute {
 	invoker ModalInvoker
 }
 
-// invoke fills a modal's fields, then runs on_before_guards, the global handler guards, its own
-// guards, `submit` and on_after_run.
+// invoke runs a modal: the guards of the stages before the options, which here are its fields,
+// then it fills them and runs on_before_guards, the other guards, `submit` and on_after_run.
 fn (b ModalBound[T]) invoke(mut ctx ModalContext, values map[string][]string) {
 	mut form := b.proto
+	guards := ctx.client.modals.guards
+	if !handler_guards(mut form, mut ctx, guards, .before_permissions)
+		|| !handler_guards(mut form, mut ctx, guards, .before_options) {
+		return
+	}
 	fill_modal(mut form, values, ctx.resolved()) or {
 		ctx.reply_error(content: 'Invalid form: ${err.msg()}.') or {}
 		return
 	}
-	if !handler_guards(mut form, mut ctx, ctx.client.modals.guards) {
+	if !handler_before_guards(form, mut ctx)
+		|| !handler_guards(mut form, mut ctx, guards, .after_options) {
 		return
 	}
 	$for m in T.methods {
@@ -431,12 +450,12 @@ pub struct Modals {
 mut:
 	by_id   map[string]ModalInvoker
 	regexes []ModalRegexRoute
-	guards  []HandlerGuardFn
+	guards  []StagedHandlerGuard
 }
 
 // use adds a guard that runs before every modal's `submit`, ahead of its own guards.
 pub fn (mut r Modals) use[G HandlerGuard](g G) {
-	r.guards << handler_guard_fn(g)
+	r.guards << staged_handler_guard(g)
 }
 
 // add registers a modal type, whose `submit(mut ctx ModalContext) !` runs when a user sends it.
@@ -466,9 +485,8 @@ fn (r &Modals) candidates(custom_id string) []ModalInvoker {
 	return out
 }
 
-// handler_guards runs on_before_guards, the global guards and the handler's own guards; false
-// means they stopped it.
-fn handler_guards[T, C](mut handler T, mut ctx C, global []HandlerGuardFn) bool {
+// handler_before_guards calls on_before_guards when the handler has it; false means it failed.
+fn handler_before_guards[T, C](handler T, mut ctx C) bool {
 	$for m in T.methods {
 		$if m.name == 'on_before_guards' {
 			handler.on_before_guards(mut ctx) or {
@@ -477,20 +495,30 @@ fn handler_guards[T, C](mut handler T, mut ctx C, global []HandlerGuardFn) bool 
 			}
 		}
 	}
+	return true
+}
+
+// handler_guards runs the guards of a stage: the global ones and then the handler's own; false
+// means one stopped it.
+fn handler_guards[T, C](mut handler T, mut ctx C, global []StagedHandlerGuard, stage GuardStage) bool {
 	for g in global {
-		g(mut ctx.InteractionContext) or {
-			handler_guard_failed(handler, mut ctx, err)
-			return false
+		if g.stage == stage {
+			g.run(mut ctx.InteractionContext) or {
+				handler_guard_failed(handler, mut ctx, err)
+				return false
+			}
 		}
 	}
 	$for field in T.fields {
 		$if field.typ is HandlerGuard {
 			mut g := handler.$(field.name)
-			check_handler_guard(mut g, mut ctx.InteractionContext) or {
-				handler_guard_failed(handler, mut ctx, err)
-				return false
+			if guard_stage(g) == stage {
+				check_handler_guard(mut g, mut ctx.InteractionContext) or {
+					handler_guard_failed(handler, mut ctx, err)
+					return false
+				}
+				handler.$(field.name) = g
 			}
-			handler.$(field.name) = g
 		}
 	}
 	return true

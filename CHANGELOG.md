@@ -87,6 +87,9 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 - `@[FileTypes: 'image,.pdf']` limits the files of an attachment option or of a modal's upload.
 - `veyfert.rest.api` comes from Discord's spec of 2026-12-17, which renamed `ApplicationFormPartial`
   to `ApplicationUpdateFormPartial`.
+- Guards have stages: a method `stage() GuardStage` runs a guard before the permission checks or
+  before the options are read, and `cooldown(...).at(.before_options)` moves a built-in one. Guards
+  without one run where they did, right before `run`.
 - Discord's numbers are enums (`discord/types.v`), in the models, the options of the shorters and
   `veyfert.rest.api`: `channel.kind == .guild_voice` instead of `channel.kind == 2`, and
   `kind: .private_thread` instead of `kind: 12`. `int(channel.kind)` is still the number, and one

@@ -920,7 +920,8 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     the shorters, the gateway and the tests use them; `rest.ErrorCode` names the REST errors.
   - [x] The generated models of `veyfert.rest.api` use the enums of the spec.
 - Guards:
-  - [ ] Stages: before the permissions, before the options, after them (Seyfert's #485).
+  - [x] Stages: before the permissions, before the options, after them (Seyfert's #485), with a
+    `stage()` method or `at(...)`; components and modals have them too.
 - Found in the same comparison and left for later; nobody asked for them yet:
   - [ ] The previous value in update and delete events, as Seyfert passes `[new, old]`: the cache
     is written before the listeners run, so a deleted message's content is lost.

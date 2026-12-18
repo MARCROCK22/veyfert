@@ -194,14 +194,16 @@ reject them (its error goes to `on_options_error`) or fill other fields, as `Tim
 
 ## The order of a command
 
-1. The bot's permissions (`@[BotPerms]`).
-2. For prefix commands, the member's permissions (`@[Perms]`). Discord checks them for slash
+1. The guards of the `.before_permissions` [stage](guards.md#stages).
+2. The bot's permissions (`@[BotPerms]`).
+3. For prefix commands, the member's permissions (`@[Perms]`). Discord checks them for slash
    commands, after the server's own command permissions.
-3. `on_before_options`, then the options, then `check_options`. A prefix command reads its
+4. The guards of the `.before_options` stage.
+5. `on_before_options`, then the options, then `check_options`. A prefix command reads its
    arguments here, so `on_before_options` does not see them yet.
-4. `on_before_guards`, then the global guards, the groups' guards and the command's own guards.
-   See [guards.md](guards.md).
-5. `run`, then `on_after_run(mut ctx, failure ?IError)`, with the error of `run` if there was one.
+6. `on_before_guards`, then the other guards, which is where a guard runs unless it names a stage.
+   In each stage the global guards go first, then the groups' and then the command's own.
+7. `run`, then `on_after_run(mut ctx, failure ?IError)`, with the error of `run` if there was one.
 
 ## Hooks
 
@@ -211,7 +213,7 @@ Hooks are optional methods of the command. Without one, `bot.commands.defaults` 
 |---|---|---|
 | `on_before_options(mut ctx) !` | Before the options are read | — |
 | `on_options_error(mut ctx, failure IError) !` | An option was invalid, or `check_options` failed | An ephemeral error |
-| `on_before_guards(mut ctx) !` | Before the guards | — |
+| `on_before_guards(mut ctx) !` | Before the guards of the last stage | — |
 | `on_guard_error(mut ctx, reason string) !` | A guard denied with a reason | An ephemeral error with the reason |
 | `on_guard_stop(mut ctx, stop veyfert.GuardStop) !` | A guard denied; it has the denial's `key` and `args` too | Calls `on_guard_error` with the reason |
 | `on_bot_permissions_fail(mut ctx, missing discord.Permissions) !` | The bot lacks `@[BotPerms]` | An ephemeral error listing them |

@@ -222,6 +222,12 @@ struct Entry {
 
 type GuardFn = fn (mut ctx CommandContext) !
 
+// StagedGuard is a guard of every command or of a group, with its stage.
+struct StagedGuard {
+	stage GuardStage
+	run   GuardFn = unsafe { nil }
+}
+
 // CommandDefaults answer for the commands that do not define the matching hook method.
 // Set them before `run`.
 pub struct CommandDefaults {
@@ -252,7 +258,7 @@ pub mut:
 mut:
 	entries      []Entry
 	invokers     map[string]Invoker
-	guards       []GuardFn
+	guards       []StagedGuard
 	prefix_names map[string]int // command names and aliases to their entry
 	observers    []fn (e CommandEvent)
 	member_perms map[string]discord.Permissions // @[Perms] of each command, by its name
@@ -347,7 +353,7 @@ pub fn (mut r Commands) add[T](proto T) {
 	options := if cmd.kind == .primary_entry_point && !app_handler {
 		[]OptionJson{}
 	} else {
-		r.node(proto, cmd.kind, cmd.name, []GuardFn{}, discord.no_permissions(), 0)
+		r.node(proto, cmd.kind, cmd.name, []StagedGuard{}, discord.no_permissions(), 0)
 	}
 	if cmd.kind == .chat_input {
 		cmd.options = options
@@ -373,14 +379,14 @@ pub fn (mut r Commands) add[T](proto T) {
 	}
 }
 
-// use adds a guard that runs before every command, ahead of the command's own guards.
+// use adds a guard that runs before every command, ahead of the command's own guards of its stage.
 pub fn (mut r Commands) use[G Guard](g G) {
-	r.guards << guard_fn(g)
+	r.guards << staged_guard(g)
 }
 
 // node registers the commands at `path` and below, and returns the options of `path`: its
 // subcommands and groups, or the options of its fields when it is a leaf.
-fn (mut r Commands) node[T](proto T, kind discord.ApplicationCommandType, path string, inherited []GuardFn, inherited_perms discord.Permissions, depth int) []OptionJson {
+fn (mut r Commands) node[T](proto T, kind discord.ApplicationCommandType, path string, inherited []StagedGuard, inherited_perms discord.Permissions, depth int) []OptionJson {
 	mut perms := inherited_perms
 	$for a in T.attributes {
 		$if a is BotPerms {
@@ -420,7 +426,7 @@ fn (mut r Commands) node[T](proto T, kind discord.ApplicationCommandType, path s
 	mut guards := inherited.clone()
 	$for field in T.fields {
 		$if field.typ is Guard {
-			guards << guard_fn(proto.$(field.name))
+			guards << staged_guard(proto.$(field.name))
 		}
 	}
 	mut subs := []OptionJson{}
@@ -467,10 +473,13 @@ fn has_method[T](name string) bool {
 	return false
 }
 
-fn guard_fn[G Guard](g G) GuardFn {
-	return fn [g] [G](mut ctx CommandContext) ! {
-		mut copy := g
-		check_guard(mut copy, mut ctx)!
+fn staged_guard[G Guard](g G) StagedGuard {
+	return StagedGuard{
+		stage: guard_stage(g)
+		run:   fn [g] [G](mut ctx CommandContext) ! {
+			mut copy := g
+			check_guard(mut copy, mut ctx)!
+		}
 	}
 }
 
@@ -616,16 +625,19 @@ fn fill_options[T](mut cmd T, options []discord.InteractionOption, resolved disc
 // Bound keeps the prototype of a command that runs: each interaction gets a copy.
 struct Bound[T] {
 	proto     T
-	inherited []GuardFn // the guards of the groups above, outermost first
+	inherited []StagedGuard // the guards of the groups above, outermost first
 	bot_perms discord.Permissions
 }
 
-// invoke runs a command: bot permissions, the author's permissions (prefix commands only),
-// on_before_options, options and check_options, on_before_guards, global guards, the guards of
-// its groups, its own guards, `run` and on_after_run. Every failure goes to a hook, never back
-// to the pool.
+// invoke runs a command: the guards of `before_permissions`, bot permissions, the author's
+// permissions (prefix commands only), the guards of `before_options`, on_before_options, options
+// and check_options, on_before_guards, the guards of `after_options`, `run` and on_after_run. Every
+// failure goes to a hook, never back to the pool.
 fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOption) {
 	mut cmd := b.proto
+	if !run_guards(mut cmd, mut ctx, b.inherited, .before_permissions) {
+		return
+	}
 	if u64(b.bot_perms) != 0 {
 		have := discord.Permissions.parse(ctx.interaction.app_permissions or { '0' })
 		missing := unsafe { discord.Permissions(u64(b.bot_perms) & ~u64(have)) }
@@ -651,6 +663,9 @@ fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOpti
 			}
 		}
 	}
+	if !run_guards(mut cmd, mut ctx, b.inherited, .before_options) {
+		return
+	}
 	if !hook_before(cmd, mut ctx, 'on_before_options') {
 		return
 	}
@@ -675,27 +690,8 @@ fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOpti
 	if !hook_before(cmd, mut ctx, 'on_before_guards') {
 		return
 	}
-	for g in ctx.client.commands.guards {
-		g(mut ctx) or {
-			guard_failed(cmd, mut ctx, err)
-			return
-		}
-	}
-	for g in b.inherited {
-		g(mut ctx) or {
-			guard_failed(cmd, mut ctx, err)
-			return
-		}
-	}
-	$for field in T.fields {
-		$if field.typ is Guard {
-			mut g := cmd.$(field.name)
-			check_guard(mut g, mut ctx) or {
-				guard_failed(cmd, mut ctx, err)
-				return
-			}
-			cmd.$(field.name) = g
-		}
+	if !run_guards(mut cmd, mut ctx, b.inherited, .after_options) {
+		return
 	}
 	$for m in T.methods {
 		$if m.name == 'run' {
@@ -707,6 +703,34 @@ fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOpti
 			hook_after_run(cmd, mut ctx, none)
 		}
 	}
+}
+
+// run_guards runs the guards of a stage: the global ones, those of the command's groups and its
+// own, whose state stays in `cmd`. false means one stopped the command.
+fn run_guards[T](mut cmd T, mut ctx CommandContext, inherited []StagedGuard, stage GuardStage) bool {
+	for list in [ctx.client.commands.guards, inherited] {
+		for g in list {
+			if g.stage == stage {
+				g.run(mut ctx) or {
+					guard_failed(cmd, mut ctx, err)
+					return false
+				}
+			}
+		}
+	}
+	$for field in T.fields {
+		$if field.typ is Guard {
+			mut g := cmd.$(field.name)
+			if guard_stage(g) == stage {
+				check_guard(mut g, mut ctx) or {
+					guard_failed(cmd, mut ctx, err)
+					return false
+				}
+				cmd.$(field.name) = g
+			}
+		}
+	}
+	return true
 }
 
 fn (b Bound[T]) complete(mut ctx AutocompleteContext) ! {

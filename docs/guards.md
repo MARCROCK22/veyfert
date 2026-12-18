@@ -97,8 +97,49 @@ lives behind a reference, as `Cooldown` keeps its uses.
 - A field of a group: it runs before each subcommand of the group.
 - `bot.commands.use(guard)`: before every command, ahead of the others.
 
-The order is: the bot's permissions, the options, the global guards, the groups' guards from the
-outermost in, then the command's own, in field order. The first one that stops wins.
+Within a stage, the order is: the global guards, the groups' guards from the outermost in, then the
+command's own, in field order. The first one that stops wins.
+
+## Stages
+
+A guard runs right before `run` unless it names another stage:
+
+| `veyfert.GuardStage` | Runs | For |
+|---|---|---|
+| `.before_permissions` | Before everything else | Bans and maintenance modes, which should not explain permissions first |
+| `.before_options` | Once the permissions passed, before the options are read | Checks that save the requests a prefix command's users and channels may take |
+| `.after_options` | After `check_options` and `on_before_guards` | Everything else; the default |
+
+A guard of your own names it with a method, and the built-in ones with `at`:
+
+```v
+// NotBanned stops banned users before the bot says anything about permissions.
+struct NotBanned {
+	banned []discord.Snowflake
+}
+
+fn (g NotBanned) stage() veyfert.GuardStage {
+	return .before_permissions
+}
+
+fn (mut g NotBanned) check(mut ctx veyfert.CommandContext) ! {
+	if ctx.author().id in g.banned {
+		return veyfert.stop()
+	}
+}
+```
+
+```v
+@[veyfert.Declare(name: 'deploy', description: 'Deploys the site')]
+struct Deploy {
+mut:
+	// Uses with missing options count too.
+	cd veyfert.Cooldown = veyfert.cooldown(2, time.minute).at(.before_options)
+}
+```
+
+The options are still empty in the first two stages. The state a guard leaves there reaches `run` as
+well.
 
 ## Built-in guards
 
@@ -175,7 +216,8 @@ fail, through `on_run_error`.
 
 Component and modal handlers have guards too: a field whose type has
 `check_handler(mut ctx veyfert.InteractionContext) !`, as `StaffOnly`. `bot.components.use(g)`
-and `bot.modals.use(g)` add one to every handler. Handlers have `on_before_guards`,
+and `bot.modals.use(g)` add one to every handler. Their guards have stages too: a modal's fields are
+its options, and a component has none, so its stages only order its guards. Handlers have `on_before_guards`,
 `on_guard_stop`, `on_guard_error`, `on_after_run` and `on_internal_error` hooks, as commands
 do. A bot that translates every handler's denials can do it in `bot.wrap_guards`, which sees
 the `GuardStop` a guard returns and the interaction's locale.

@@ -11,6 +11,25 @@ mut:
 	check(mut ctx CommandContext) !
 }
 
+// GuardStage is when a guard runs. A guard says it with a method `stage() GuardStage`, and
+// `cooldown` and `require_permissions` with `at(stage)`; without one it runs after the options.
+pub enum GuardStage {
+	before_permissions // before anything else, even the permission checks
+	before_options     // once the permissions passed, before the options are read
+	after_options      // right before `run`
+}
+
+// guard_stage asks a guard, of either kind, for its stage.
+fn guard_stage[G](g G) GuardStage {
+	$for m in G.methods {
+		$if m.name == 'stage' {
+			mut guard := g
+			return guard.stage()
+		}
+	}
+	return .after_options
+}
+
 // GuardStop ends a command before it runs. With no reason and no key it stops silently;
 // otherwise it goes to the user, through on_guard_stop or on_guard_error when the command or
 // the client defines one. `key` and `args` name the denial for bots that translate it, such as
@@ -119,6 +138,7 @@ pub struct Cooldown {
 	state &CooldownState = unsafe { nil }
 	store ?CooldownStore
 	name  string
+	when  GuardStage = .after_options
 pub mut:
 	remaining int // after `check`: the runs this user has left in the window
 }
@@ -140,6 +160,18 @@ pub fn cooldown_in(store CooldownStore, name string, uses int, per time.Duration
 		store: store
 		name:  name
 	}
+}
+
+// at moves the check to another stage: at `.before_options`, uses with wrong options count too.
+pub fn (c Cooldown) at(stage GuardStage) Cooldown {
+	return Cooldown{
+		...c
+		when: stage
+	}
+}
+
+pub fn (c Cooldown) stage() GuardStage {
+	return c.when
 }
 
 pub fn (mut c Cooldown) check(mut ctx CommandContext) ! {
@@ -165,6 +197,7 @@ pub fn (mut c Cooldown) check(mut ctx CommandContext) ! {
 // RequirePermissions stops members who lack these permissions in the channel. Its denials have
 // the key 'missing_permissions', with the argument 'permissions', or 'guild_only' in DMs.
 pub struct RequirePermissions {
+	when GuardStage = .after_options
 pub:
 	perms discord.Permissions
 }
@@ -173,6 +206,18 @@ pub fn require_permissions(perms discord.Permissions) RequirePermissions {
 	return RequirePermissions{
 		perms: perms
 	}
+}
+
+// at moves the check to another stage, such as `.before_options`.
+pub fn (r RequirePermissions) at(stage GuardStage) RequirePermissions {
+	return RequirePermissions{
+		...r
+		when: stage
+	}
+}
+
+pub fn (r RequirePermissions) stage() GuardStage {
+	return r.when
 }
 
 pub fn (mut r RequirePermissions) check(mut ctx CommandContext) ! {
