@@ -18,7 +18,7 @@ fn (f Fast) run(mut ctx veyfert.CommandContext) ! {
 struct Slow {}
 
 fn (s Slow) run(mut ctx veyfert.CommandContext) ! {
-	time.sleep(300 * time.millisecond)
+	time.sleep(2 * time.second)
 	ctx.write(content: 'slow')!
 }
 
@@ -56,7 +56,7 @@ fn test_the_server_checks_signatures_and_answers_inline() ! {
 		public_key: hex.encode(public)
 		host:       '127.0.0.1'
 		port:       31950
-		wait:       100 * time.millisecond
+		wait:       time.second // a busy CI machine may take long to answer `fast`
 	)!
 	s.listen()!
 	spawn s.serve()
