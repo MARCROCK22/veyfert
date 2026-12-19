@@ -71,7 +71,9 @@ fn test_v2_components_nest_their_single_children_as_objects() {
 		)),
 		discord.separator(spacing: .large),
 		discord.media_gallery(discord.MediaItem{
-			media: discord.Media{'https://x.dev/b.png'}
+			media: discord.Media{
+				url: 'https://x.dev/b.png'
+			}
 		}),
 		discord.file_component('attachment://notes.txt'),
 		discord.action_row(discord.button(label: 'Ok', custom_id: 'ok')),

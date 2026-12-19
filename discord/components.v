@@ -96,9 +96,18 @@ pub:
 }
 
 // Media is a URL to show: http(s), or attachment://name for a file sent with the message.
+// Media is an image of an embed or a component. Send only `url`: Discord gives the rest.
 pub struct Media {
 pub:
-	url string
+	url                 string
+	proxy_url           ?string
+	width               ?int
+	height              ?int
+	content_type        ?string
+	placeholder         ?string // a thumbhash
+	placeholder_version ?int
+	description         ?string // alt text
+	flags               ?int
 }
 
 pub struct MediaItem {
@@ -343,7 +352,9 @@ pub:
 pub fn thumbnail(url string, opts MediaOptions) Component {
 	return Component{
 		kind:        .thumbnail
-		media:       Media{url}
+		media:       Media{
+			url: url
+		}
 		description: opts.description
 		spoiler:     if opts.spoiler { true } else { none }
 		size:        if size := opts.size { int(size) } else { none }
@@ -379,7 +390,9 @@ pub fn collapsible(items ...CollapsibleItem) Component {
 pub fn file_component(url string, opts MediaOptions) Component {
 	return Component{
 		kind:    .file
-		file:    Media{url}
+		file:    Media{
+			url: url
+		}
 		spoiler: if opts.spoiler { true } else { none }
 	}
 }
@@ -492,7 +505,8 @@ pub fn color_picker(custom_id string, opts ColorPickerOptions) Component {
 	}
 }
 
-// Poll is a poll to send, for `MessageOptions.poll`; `poll(...)` builds the usual one.
+// Poll is a poll to send, for `MessageOptions.poll`; `poll(...)` builds the usual one. The poll of
+// a message has `expiry` and `results` instead of `duration`.
 pub struct Poll {
 pub:
 	question          PollText
@@ -500,11 +514,28 @@ pub:
 	allow_multiselect bool
 	duration          int // hours, 1 to 768
 	layout_type       ?PollLayoutType
+	expiry            ?string // when it ends
+	results           ?PollResults
 }
 
 pub struct PollAnswer {
 pub:
+	answer_id  ?int // given by Discord
 	poll_media PollText
+}
+
+// PollResults are the votes of a poll. While it is open they are approximate.
+pub struct PollResults {
+pub:
+	is_finalized  bool
+	answer_counts []PollAnswerCount // without the answers that nobody voted
+}
+
+pub struct PollAnswerCount {
+pub:
+	id       int // the `answer_id`
+	count    int
+	me_voted bool
 }
 
 pub struct PollText {
@@ -541,6 +572,7 @@ pub:
 
 pub struct Embed {
 pub:
+	kind        ?string @[json: 'type'] // given by Discord: rich, image, video, link…
 	title       ?string
 	description ?string
 	url         ?string
@@ -551,19 +583,46 @@ pub:
 	thumbnail   ?Media
 	author      ?EmbedAuthor
 	fields      []EmbedField
+	// Only in the embeds that Discord makes from a link:
+	video      ?&EmbedVideo
+	provider   ?&EmbedProvider
+	components ?RawJson
+	flags      ?int
+}
+
+pub struct EmbedVideo {
+pub:
+	url                 ?string
+	proxy_url           ?string
+	width               ?int
+	height              ?int
+	content_type        ?string
+	placeholder         ?string
+	placeholder_version ?int
+	description         ?string
+	flags               ?int
+}
+
+// EmbedProvider is the site an embed comes from.
+pub struct EmbedProvider {
+pub:
+	name ?string
+	url  ?string
 }
 
 pub struct EmbedFooter {
 pub:
-	text     string
-	icon_url ?string
+	text           string
+	icon_url       ?string
+	proxy_icon_url ?string // given by Discord
 }
 
 pub struct EmbedAuthor {
 pub:
-	name     string
-	url      ?string
-	icon_url ?string
+	name           string
+	url            ?string
+	icon_url       ?string
+	proxy_icon_url ?string // given by Discord
 }
 
 pub struct EmbedField {

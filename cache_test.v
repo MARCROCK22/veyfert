@@ -3,7 +3,7 @@ module veyfert
 import veyfert.cache
 import veyfert.discord
 
-const guild_create = '{"id":"30","name":"Test","owner_id":"1","member_count":2,"roles":[{"id":"30","name":"@everyone","permissions":"0"},{"id":"31","name":"mods","permissions":"8"}],"emojis":[{"id":"50","name":"v","roles":[],"available":true}],"channels":[{"id":"40","type":0,"name":"general"},{"id":"41","type":2,"name":"voice"}],"threads":[{"id":"42","type":11,"name":"thread","parent_id":"40"}],"members":[{"user":{"id":"7","username":"ana"},"roles":["31"],"joined_at":"2026-01-01T00:00:00Z"},{"user":{"id":"8","username":"bob"},"roles":[]}],"presences":[{"user":{"id":"7"},"status":"online","activities":[],"client_status":{"desktop":"online"}}],"voice_states":[{"channel_id":"41","user_id":"8","session_id":"s"}]}'
+const guild_create = '{"id":"30","name":"Test","owner_id":"1","member_count":2,"roles":[{"id":"30","name":"@everyone","permissions":"0"},{"id":"31","name":"mods","permissions":"8"}],"emojis":[{"id":"50","name":"v","roles":[],"available":true}],"channels":[{"id":"40","type":0,"name":"general"},{"id":"41","type":2,"name":"voice"}],"threads":[{"id":"42","type":11,"name":"thread","parent_id":"40"}],"members":[{"user":{"id":"7","username":"ana"},"roles":["31"],"joined_at":"2026-01-01T00:00:00Z"},{"user":{"id":"8","username":"bob"},"roles":[]}],"presences":[{"user":{"id":"7"},"status":"online","activities":[],"client_status":{"desktop":"online"}}],"voice_states":[{"channel_id":"41","user_id":"8","session_id":"s"}],"guild_scheduled_events":[{"id":"60","guild_id":"30","name":"Party"}],"soundboard_sounds":[{"sound_id":"70","name":"Horn","volume":1}]}'
 
 fn sf(v u64) discord.Snowflake {
 	return discord.Snowflake{v}
@@ -20,6 +20,7 @@ fn test_guild_create_fills_every_resource() {
 	g := c.cache.guild(sf(30)) or { panic('guild missing') }
 	assert g.name == 'Test' && g.member_count == 2
 	assert g.channels.len == 0 && g.members.len == 0 // kept apart, not twice
+	assert g.guild_scheduled_events.len == 0 && g.soundboard_sounds.len == 0 // not kept
 	assert c.cache.channels(sf(30)).len == 3
 	th := c.cache.channel(sf(42)) or { panic('thread missing') }
 	assert (th.guild_id or { sf(0) }) == sf(30) // filled in from the guild

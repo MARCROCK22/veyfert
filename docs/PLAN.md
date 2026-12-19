@@ -933,8 +933,20 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     event is applied and added to the JSON that typed listeners decode. The shorters' own writes
     hid it, so the ones that edit or delete wait for the event when the gateway will bring it
     (Seyfert's `setIfNI`). `previous_test.v`.
-  - [ ] #14, the fields that the hand-written models lack, above all in `Message`, `Channel`, `Guild`,
-    `Role` and `Attachment`.
+  - [x] #14, the fields that the hand-written models lacked: 144 of the 157 in Discord's docs of
+    2026-12-17, with 9 enums more. The other 13 are 4 deprecated ones, 7 that say nothing to a bot
+    or come inside another field (docs/models.md lists them), and 2 of #16. Discord's 47 JSON
+    examples of these objects decode, and encoding them again loses no other documented field;
+    neither do 40 payloads of the real Discord, with a reply, a forward, a poll and a thread.
+    `discord/models_test.v`.
+    - `?&Message` works in V, for a message inside a message. The big objects that few messages or
+      users have are references too: a `Message` went from 1232 to 1824 bytes and a `User` from 232
+      to 280.
+    - Role tags that are true come as null, which `json2` reads as absent: `RoleTags` has its own
+      `from_json`. So has `ActivityTimestamps`: a game writes those numbers, and one out of range
+      would lose a whole GUILD_CREATE.
+    - `examples/basic` compiles in 15.1 s, from 12.9 s, and takes 0.8 MB more. Decoding a plain
+      message takes the same or less.
   - [ ] #15, modals with choices known at run time, and text displays in them.
   - [ ] #16, small changes of Discord's: `is_spoiler` on attachments, obfuscated channels (flag
     `1 << 17`), AVIF on the CDN, `Message.actor`, the content scanning flags and audio embeds.

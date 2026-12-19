@@ -106,6 +106,13 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   `discord.MemberPresence`; `PresenceUpdate` is the event, with the same fields and `old`.
 - The shorters that edit or delete leave the cache to the gateway event when it will come, so that
   `old` is right for the bot's own changes. Right after an edit, use what the shorter returns.
+- The models have the 144 fields of Discord's documentation that they lacked (#14): the message a
+  message replies to, forwards, reactions, polls, threads and the interaction behind it; a forum's
+  tags; a role's gradient and what it belongs to; alt texts; where an interaction ran and what its
+  user bought; a server's tag and a user's nameplate; the images and times of an activity. The ones
+  left out are in [docs/models.md](docs/models.md#what-is-left-out).
+- `Message.mentions` is a `[]discord.MentionedUser`, the user with their `member`: `mention.User` is
+  the plain user. `discord.Media` has more fields, so write `discord.Media{ url: '…' }` with the name.
 - `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
   run it, and `c.shard_total()` is the bot's shard count (#2).
 

@@ -101,6 +101,7 @@ pub:
 	max_age    ?int
 	temporary  ?bool
 	created_at ?string
+	roles      []Role // partial: the roles that whoever accepts it gets
 }
 
 // InviteJobStatus is how far Discord got with a target users upload.
@@ -306,7 +307,8 @@ pub:
 	user_id        ?Snowflake
 	join_timestamp string
 	flags          int
-	member         ?Member // with `with_member: true`
+	member         ?Member          // with `with_member: true`
+	presence       ?&MemberPresence // in THREAD_MEMBERS_UPDATE, with the GUILD_PRESENCES intent
 }
 
 // ThreadList is a page of threads with the bot's thread memberships.
@@ -328,6 +330,8 @@ pub struct IncidentActions {
 pub:
 	invites_disabled_until ?string
 	dms_disabled_until     ?string
+	dm_spam_detected_at    ?string
+	raid_detected_at       ?string
 }
 
 // MessageSearch is one page of a guild message search. Each entry of `messages` is a hit, as a

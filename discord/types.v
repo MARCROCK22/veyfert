@@ -46,6 +46,28 @@ pub enum ThreadAutoArchiveDuration {
 	one_week   = 10080
 }
 
+// VideoQualityMode is the camera quality of a voice channel: Discord's choice, or 720p.
+@[json_as_number]
+pub enum VideoQualityMode {
+	auto = 1
+	full = 2
+}
+
+// SortOrderType is how a forum sorts its posts.
+@[json_as_number]
+pub enum SortOrderType {
+	latest_activity = 0
+	creation_date   = 1
+}
+
+// ForumLayoutType is how a forum shows its posts.
+@[json_as_number]
+pub enum ForumLayoutType {
+	not_set      = 0
+	list_view    = 1
+	gallery_view = 2
+}
+
 @[json_as_number]
 pub enum MessageType {
 	default                                      = 0
@@ -85,6 +107,40 @@ pub enum MessageType {
 	guild_incident_report_false_alarm            = 39
 	purchase_notification                        = 44
 	poll_result                                  = 46
+}
+
+// MessageReferenceType is why a message points to another: a reply, or a forward.
+@[json_as_number]
+pub enum MessageReferenceType {
+	default = 0
+	forward = 1
+}
+
+// MessageActivityType is what the Rich Presence button of a message does.
+@[json_as_number]
+pub enum MessageActivityType {
+	join           = 1
+	spectate       = 2
+	listen         = 3
+	join_request   = 5
+	stream_request = 6
+}
+
+// ReactionType tells a normal reaction from a super reaction.
+@[json_as_number]
+pub enum ReactionType {
+	normal = 0
+	burst  = 1
+}
+
+// BaseThemeType is the mode of a theme shared in a message.
+@[json_as_number]
+pub enum BaseThemeType {
+	unset    = 0
+	dark     = 1
+	light    = 2
+	darker   = 3
+	midnight = 4
 }
 
 @[json_as_number]
@@ -135,6 +191,13 @@ pub enum ExplicitContentFilterLevel {
 	disabled              = 0
 	members_without_roles = 1
 	all_members           = 2
+}
+
+// MfaLevel is whether moderating a server needs two-factor authentication.
+@[json_as_number]
+pub enum MfaLevel {
+	none_    = 0
+	elevated = 1
 }
 
 // PremiumTier is a server's boost level.
@@ -361,6 +424,14 @@ pub enum OnboardingPromptType {
 pub enum IntegrationExpireBehavior {
 	remove_role = 0
 	kick        = 1
+}
+
+// StatusDisplayType is which text of an activity the member list shows.
+@[json_as_number]
+pub enum StatusDisplayType {
+	name    = 0
+	state   = 1
+	details = 2
 }
 
 // VoiceEffectAnimationType is the animation of an emoji reaction in a voice channel.

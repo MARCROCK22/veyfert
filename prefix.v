@@ -337,7 +337,7 @@ fn mention_id(text string) ?string {
 fn (mut c Client) prefix_user(msg discord.Message, id string) !discord.User {
 	for u in msg.mentions {
 		if u.id.str() == id {
-			return u
+			return u.User
 		}
 	}
 	return c.users.fetch(discord.Snowflake.parse(id)!)

@@ -531,16 +531,18 @@ fn (mut c Cache) put_guild(g discord.Guild) {
 		}
 		c.guilds[id] = discord.Guild{
 			...g
-			member_count:    member_count
-			roles:           []
-			emojis:          []
-			stickers:        []
-			channels:        []
-			threads:         []
-			members:         []
-			presences:       []
-			voice_states:    []
-			stage_instances: []
+			member_count:           member_count
+			roles:                  []
+			emojis:                 []
+			stickers:               []
+			channels:               []
+			threads:                []
+			members:                []
+			presences:              []
+			voice_states:           []
+			stage_instances:        []
+			guild_scheduled_events: []
+			soundboard_sounds:      []
 		}
 		c.persist('guild:${id}', json2.encode(c.guilds[id] or { discord.Guild{} }))
 	}

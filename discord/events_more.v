@@ -230,6 +230,8 @@ pub:
 	target_application ?RawJson
 	temporary          bool
 	uses               int
+	expires_at         ?string
+	role_ids           []Snowflake // the roles that whoever accepts it gets
 }
 
 @[Event('INVITE_DELETE')]

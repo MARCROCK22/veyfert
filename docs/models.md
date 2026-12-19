@@ -46,6 +46,64 @@ fn main() {
 }
 ```
 
+## What a message brings
+
+Besides its content, author and embeds, a `discord.Message` has:
+
+| Field | What it is |
+|---|---|
+| `referenced_message` | The message it replies to. None when it was deleted |
+| `message_snapshots` | The messages it forwards, as they were: `snapshot.message.content` |
+| `mentions` | The users it mentions, with their `member` in messages from the gateway |
+| `interaction_metadata` | The interaction it answers: who ran it, and the message or the modal behind it |
+| `poll` | The poll, with `expiry` and `results` |
+| `thread` | The thread that started from it |
+| `reactions` | The reactions, with how many of each, when the message is fetched |
+| `sticker_items` | Its stickers |
+| `components` | Its components, as `?RawJson` |
+
+```v
+import os
+import veyfert
+import veyfert.discord
+
+fn main() {
+	mut bot := veyfert.new_client(
+		token:   os.getenv('DISCORD_TOKEN')
+		intents: .guilds | .guild_messages | .message_content
+	)
+	bot.on(fn (msg discord.MessageCreate, mut c veyfert.Client) ! {
+		if replied := msg.referenced_message {
+			println('${msg.author.tag()} answers "${replied.content}"')
+		}
+		for snapshot in msg.message_snapshots {
+			println('${msg.author.tag()} forwards "${snapshot.message.content}"')
+		}
+		for file in msg.attachments {
+			println('${file.filename}: ${file.description or { 'no alt text' }}')
+		}
+	})
+	bot.run()!
+}
+```
+
+Some optional fields are references, such as `?&discord.Message`, so that the messages and users
+in the cache stay small. They read like the others; to build one, for example in a test, write
+`&discord.Message{...}`.
+
+## What is left out
+
+The models follow Discord's documentation of 2026-12-17, except for:
+
+- What Discord deprecated: a message's `interaction` and `stickers` (use `interaction_metadata` and
+  `sticker_items`), a guild's `region` and a stage's `discoverable_disabled`.
+- What is only about the account that logs in, which for a bot says nothing: a user's `email`,
+  `locale` and `premium_type`.
+- `icon_hash`, which only comes inside a template's `serialized_source_guild`, and the `emoji_id`,
+  `emoji_name` and `emoji_animated` of an onboarding option, which Discord sends as `emoji`.
+
+An event's other fields are in its JSON: `bot.on_raw` sees it, as in [events.md](events.md#listening).
+
 ## Snowflakes
 
 Discord's IDs are `discord.Snowflake`, a `u64` that travels as a string in JSON.
