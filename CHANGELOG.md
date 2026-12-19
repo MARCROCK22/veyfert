@@ -138,6 +138,10 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 
 ### Fixes
 
+- An interaction goes to one `wait_for_modal`, `wait_for_component`, `wait_for_submission` or
+  collection, the last that started. A modal that was closed and opened again gave its submission to
+  both waits, and the second answer failed.
+- `on_raw` and `on[T]` also see the interactions that a wait or a collection takes.
 - Edits and followups of different interactions no longer wait for each other: the rate limiter
   counted them as one webhook, though Discord limits each interaction's token apart.
 - The rate limiter drops the buckets nobody uses; it kept two per interaction for as long as the

@@ -29,17 +29,17 @@ fn last_body(rec &Recorder) string {
 	return if rec.requests.len > 0 { rec.requests.last().body } else { '' }
 }
 
-fn wait_collector(mut c Client) {
+fn wait_collectors(mut c Client, wanted int) {
 	for _ in 0 .. 400 {
 		c.mu.lock()
 		n := c.collectors['INTERACTION_CREATE'].len
 		c.mu.unlock()
-		if n > 0 {
+		if n >= wanted {
 			return
 		}
 		time.sleep(5 * time.millisecond)
 	}
-	panic('no collector registered')
+	panic('fewer than ${wanted} collectors registered')
 }
 
 @[Modal(custom_id: 'equip', title: 'Equip')]
@@ -233,7 +233,7 @@ fn test_a_submission_is_awaited_with_its_choices() ! {
 		}
 		got <- '${form.tags} ${sent.custom_id}'
 	}(mut ctx, got)
-	wait_collector(mut c)
+	wait_collectors(mut c, 1)
 	sent := '"components":[{"type":18,"component":{"type":3,"custom_id":"tags","values":["b","a"]}}]}'
 	c.dispatch(0, 'INTERACTION_CREATE', interaction_json(.modal_submit, '{"custom_id":"tags",${sent}'))
 	c.dispatch(0, 'INTERACTION_CREATE', interaction_json(.modal_submit, '{"custom_id":"tags:1",${sent}'))
@@ -266,8 +266,41 @@ fn test_the_submission_of_a_modal_built_by_hand_is_awaited() ! {
 		}
 		got <- sent.value('name') or { 'empty' }
 	}(mut ctx, got)
-	wait_collector(mut c)
+	wait_collectors(mut c, 1)
 	c.dispatch(0, 'INTERACTION_CREATE', interaction_json(.modal_submit, '{"custom_id":"ask","components":[{"type":18,"component":{"type":4,"custom_id":"name","value":"Ana"}}]}'))
 	assert <-got == 'Ana'
 	assert ctx.wait_for_submission('never', time.millisecond) == none
+}
+
+// Discord does not tell when a user closes a modal, so the wait of the first one goes on when they
+// open it again.
+fn test_only_the_last_wait_takes_a_submission() {
+	mut c, _ := recording_client()
+	mut ctx := slash_context(c)
+	seen := chan string{cap: 4}
+	c.on_raw(fn [seen] (e RawEvent, mut _ Client) ! {
+		seen <- e.name
+	})
+	got := chan string{cap: 2}
+	for i, name in ['first', 'second'] {
+		// The first has to give up by itself; the second gets its answer long before.
+		timeout := if i == 0 { 2 * time.second } else { 30 * time.second }
+		spawn fn [name, got, timeout] (mut ctx InteractionContext) {
+			ctx.wait_for_submission('ask', timeout) or {
+				got <- '${name}: none'
+				return
+			}
+			got <- '${name}: sent'
+		}(mut ctx)
+		wait_collectors(mut c, i + 1)
+	}
+	c.dispatch(0, 'INTERACTION_CREATE', interaction_json(.modal_submit, '{"custom_id":"ask","components":[]}'))
+	mut results := [<-got, <-got]
+	results.sort()
+	assert results == ['first: none', 'second: sent']
+	// The handlers do not get it, and the raw listeners do.
+	assert c.interaction_jobs.len == 0 && c.jobs.len == 1
+	c.run_job(<-c.jobs)
+	event := <-seen
+	assert event == 'INTERACTION_CREATE'
 }

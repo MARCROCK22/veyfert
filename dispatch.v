@@ -13,6 +13,7 @@ struct Job {
 	typed     string // the same with the event's `old`, for typed ones
 	duplicate bool   // a repeated member or presence update: only raw listeners see it
 	command   bool   // a message that may run a prefix command
+	taken     bool   // an interaction that a collector took: only listeners see it
 }
 
 interface Listener {
@@ -280,7 +281,9 @@ fn (mut c Client) remove_collector(name string, id int) {
 	}
 }
 
-// run_collectors returns true when a collector took the event.
+// run_collectors returns true when a collector took the event. An interaction goes to one collector
+// only, since it takes one answer: the newest, because the older ones may wait for a modal that the
+// user closed, which Discord does not tell.
 fn (mut c Client) run_collectors(name string, raw string) bool {
 	c.mu.lock()
 	defer {
@@ -291,8 +294,11 @@ fn (mut c Client) run_collectors(name string, raw string) bool {
 	}
 	mut done := []int{}
 	mut taken := false
-	for id, col in c.collectors[name] {
-		match col.consume(raw, mut c) {
+	for id in c.collectors[name].keys().reverse() {
+		if taken && name == 'INTERACTION_CREATE' {
+			break
+		}
+		match c.collectors[name][id] or { continue }.consume(raw, mut c) {
 			.ignored {}
 			.taken {
 				taken = true
@@ -310,8 +316,8 @@ fn (mut c Client) run_collectors(name string, raw string) bool {
 }
 
 // dispatch runs on a shard's reader thread: collectors first, then the event goes to the
-// pool, unless nothing listens to it. An interaction a collector took is not handled again,
-// since only one answer is allowed.
+// pool, unless nothing listens to it. An interaction a collector took reaches the listeners, but not
+// the handlers, since only one answer is allowed.
 fn (mut c Client) dispatch(shard int, name string, raw_in string) {
 	mut raw := raw_in
 	for f in c.interceptors {
@@ -337,6 +343,11 @@ fn (mut c Client) dispatch(shard int, name string, raw_in string) {
 	if name == 'INTERACTION_CREATE' {
 		if !taken {
 			c.queue(c.interaction_jobs, job)
+		} else if c.raw_listeners.len > 0 || c.listeners[name].len > 0 {
+			c.queue(c.jobs, Job{
+				...job
+				taken: true
+			})
 		}
 	} else if name == 'MESSAGE_CREATE' && c.commands.prefix != none {
 		// Prefix commands run on the command pool; listeners still get the message.
@@ -428,7 +439,7 @@ fn (mut c Client) run_job(job Job) {
 			f(event, mut c) or { c.logger.error('raw listener: ${err}') }
 		}
 	}
-	if job.name == 'INTERACTION_CREATE' {
+	if job.name == 'INTERACTION_CREATE' && !job.taken {
 		c.handle_interaction(job.raw)
 	}
 	if job.duplicate {

@@ -951,7 +951,9 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     of `ctx.modal`, by field name, for a `string` with `@[Select]` or `@[Radio]`, a `[]string` and
     `@[TextDisplay]`. A name that is not a field, or a number of choices that Discord refuses, is an
     error before anything is sent. `ctx.open_modal`, `ctx.wait_for_submission`, `ctx.value` and
-    `ctx.read[T]` for the modals built by hand. `modal_choices_test.v`.
+    `ctx.read[T]` for the modals built by hand. `modal_choices_test.v`. Tried on the real Discord
+    with seven modals on 2026-12-19, which showed that a modal closed and opened again gave its
+    submission to both waits: an interaction now goes to the last wait only.
   - [x] #16, small changes of Discord's: `is_spoiler` on attachments, obfuscated channels
     (`channel.is_obfuscated()`, and none from `cache.permissions`), AVIF on the CDN,
     `Message.actor`, audio embeds and the content scan of the components' media. Every bitfield of

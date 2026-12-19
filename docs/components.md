@@ -367,7 +367,9 @@ form, mut submitted := ctx.wait_for_modal(Feedback{}, 2 * time.minute) or { retu
 submitted.write(content: 'Got: ${form.text}', ephemeral: true)!
 ```
 
-Interactions taken this way skip the handlers.
+Interactions taken this way skip the handlers, though `bot.on` and `bot.on_raw` still see them. Each
+one goes to a single wait, the last that started. Discord does not tell when a user closes a modal:
+that wait lasts until its timeout, and if they open the modal again, the new wait gets the answer.
 
 ## Collecting clicks
 
