@@ -29,7 +29,7 @@ fn test_guild_create_fills_every_resource() {
 	assert ana.roles == [sf(31)] && (ana.guild_id or { sf(0) }) == sf(30)
 	assert (c.cache.user(sf(8)) or { discord.User{} }).username == 'bob'
 	assert c.cache.emojis(sf(30)).len == 1
-	assert (c.cache.presence(sf(30), sf(7)) or { discord.PresenceUpdate{} }).status == 'online'
+	assert (c.cache.presence(sf(30), sf(7)) or { discord.MemberPresence{} }).status == 'online'
 	assert (c.cache.voice_state(sf(30), sf(8)) or { discord.VoiceState{} }).session_id == 's'
 }
 

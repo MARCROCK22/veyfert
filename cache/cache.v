@@ -48,7 +48,7 @@ mut:
 	roles           map[u64]map[u64]discord.Role
 	emojis          map[u64][]discord.GuildEmoji
 	stickers        map[u64][]discord.Sticker
-	presences       map[u64]map[u64]discord.PresenceUpdate
+	presences       map[u64]map[u64]discord.MemberPresence
 	voice_states    map[u64]map[u64]discord.VoiceState
 	stage_instances map[u64]map[u64]discord.StageInstance
 	bans            map[u64]map[u64]bool
@@ -231,7 +231,7 @@ pub fn (mut c Cache) stickers(guild_id discord.Snowflake) []discord.Sticker {
 	return c.stickers[guild_id.value].clone()
 }
 
-pub fn (mut c Cache) presence(guild_id discord.Snowflake, user_id discord.Snowflake) ?discord.PresenceUpdate {
+pub fn (mut c Cache) presence(guild_id discord.Snowflake, user_id discord.Snowflake) ?discord.MemberPresence {
 	c.mu.rlock()
 	defer {
 		c.mu.runlock()
@@ -439,7 +439,7 @@ pub fn (mut c Cache) apply(name string, raw string) {
 			}
 		}
 		'PRESENCE_UPDATE' {
-			p := json2.decode[discord.PresenceUpdate](raw) or { return }
+			p := json2.decode[discord.MemberPresence](raw) or { return }
 			guild_id := p.guild_id or { return }
 			c.mu.lock()
 			c.put_presence(guild_id, p)
@@ -679,12 +679,12 @@ fn (mut c Cache) count_member(guild_id discord.Snowflake, delta int) {
 	}
 }
 
-fn (mut c Cache) put_presence(guild_id discord.Snowflake, p discord.PresenceUpdate) {
+fn (mut c Cache) put_presence(guild_id discord.Snowflake, p discord.MemberPresence) {
 	if c.options.presences {
 		if guild_id.value !in c.presences {
-			c.presences[guild_id.value] = map[u64]discord.PresenceUpdate{}
+			c.presences[guild_id.value] = map[u64]discord.MemberPresence{}
 		}
-		c.presences[guild_id.value][p.user.id.value] = discord.PresenceUpdate{
+		c.presences[guild_id.value][p.user.id.value] = discord.MemberPresence{
 			...p
 			guild_id: guild_id
 		}

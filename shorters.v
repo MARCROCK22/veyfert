@@ -8,6 +8,31 @@ import veyfert.discord
 
 // Shorters wrap the REST endpoints bots use most. As in Seyfert, each one asks Discord, keeps
 // the answer in the cache, then returns it; `fetch` reads the cache first unless `force: true`.
+//
+// The ones that edit or delete leave the cache to the gateway event when `hears` says that it will
+// come, so that its listeners still get the old value.
+
+// hears tells whether the gateway brings this client the events of `intent` for a guild: it asked
+// for them, and runs the guild's shard.
+fn (mut c Client) hears(guild_id discord.Snowflake, intent discord.Intents) bool {
+	return c.intents.has(intent) && c.shard_by_id(c.shard_id_for(guild_id)) != none
+}
+
+// hears_channel is `hears` for the changes of a channel or a thread; a DM has no events.
+fn (mut c Client) hears_channel(id discord.Snowflake) bool {
+	channel := c.cache.channel(id) or { return false }
+	return c.hears(channel.guild_id or { return false }, .guilds)
+}
+
+// hears_messages is `hears` for the messages of a channel. Of a channel that is not cached it
+// cannot tell, so the cache keeps Discord's answer.
+fn (mut c Client) hears_messages(channel_id discord.Snowflake) bool {
+	channel := c.cache.channel(channel_id) or { return false }
+	if guild_id := channel.guild_id {
+		return c.hears(guild_id, .guild_messages)
+	}
+	return c.hears(discord.Snowflake{}, .direct_messages) // shard 0 gets the DMs
+}
 
 @[params]
 pub struct FetchOptions {
@@ -45,7 +70,9 @@ pub fn (mut m MessageShorter) edit(channel_id discord.Snowflake, message_id disc
 		body:  json2.encode(message_payload(opts)!)
 		files: opts.files
 	)!)!
-	m.client.cache.store_message(msg)
+	if !m.client.hears_messages(channel_id) {
+		m.client.cache.store_message(msg)
+	}
 	return msg
 }
 
@@ -53,7 +80,9 @@ pub fn (mut m MessageShorter) delete(channel_id discord.Snowflake, message_id di
 	m.client.rest.request(.delete, '/channels/${channel_id}/messages/${message_id}',
 		reason: reason
 	)!
-	m.client.cache.forget_messages(channel_id, [message_id])
+	if !m.client.hears_messages(channel_id) {
+		m.client.cache.forget_messages(channel_id, [message_id])
+	}
 }
 
 pub fn (mut m MessageShorter) fetch(channel_id discord.Snowflake, message_id discord.Snowflake, opts FetchOptions) !discord.Message {
@@ -108,13 +137,17 @@ pub fn (mut m MessageShorter) delete_bulk(channel_id discord.Snowflake, ids []di
 		body:   json2.encode(BulkDelete{ids})
 		reason: reason
 	)!
-	m.client.cache.forget_messages(channel_id, ids)
+	if !m.client.hears_messages(channel_id) {
+		m.client.cache.forget_messages(channel_id, ids)
+	}
 }
 
 // crosspost publishes a message of an announcement channel to the channels that follow it.
 pub fn (mut m MessageShorter) crosspost(channel_id discord.Snowflake, message_id discord.Snowflake) !discord.Message {
 	msg := json2.decode[discord.Message](m.client.rest.request(.post, '/channels/${channel_id}/messages/${message_id}/crosspost')!)!
-	m.client.cache.store_message(msg)
+	if !m.client.hears_messages(channel_id) {
+		m.client.cache.store_message(msg)
+	}
 	return msg
 }
 
@@ -249,13 +282,17 @@ pub fn (mut ch ChannelShorter) edit(id discord.Snowflake, opts ChannelOptions) !
 		body:   json2.encode(opts)
 		reason: opts.reason
 	)!)!
-	ch.client.cache.store_channel(channel)
+	if !ch.client.hears_channel(id) {
+		ch.client.cache.store_channel(channel)
+	}
 	return channel
 }
 
 pub fn (mut ch ChannelShorter) delete(id discord.Snowflake, reason string) ! {
 	ch.client.rest.request(.delete, '/channels/${id}', reason: reason)!
-	ch.client.cache.forget_channel(id)
+	if !ch.client.hears_channel(id) {
+		ch.client.cache.forget_channel(id)
+	}
 }
 
 // typing shows the bot as typing for about 10 seconds, or until it sends a message.
@@ -349,16 +386,25 @@ pub:
 }
 
 pub fn (mut m MemberShorter) edit(guild_id discord.Snowflake, user_id discord.Snowflake, opts MemberOptions) !discord.Member {
-	return m.keep(guild_id, json2.decode[discord.Member](m.client.rest.request(.patch,
+	member := json2.decode[discord.Member](m.client.rest.request(.patch,
 		'/guilds/${guild_id}/members/${user_id}',
 		body:   json2.encode(opts)
 		reason: opts.reason
-	)!)!)
+	)!)!
+	if m.client.hears(guild_id, .guild_members) {
+		return discord.Member{
+			...member
+			guild_id: guild_id
+		}
+	}
+	return m.keep(guild_id, member)
 }
 
 pub fn (mut m MemberShorter) kick(guild_id discord.Snowflake, user_id discord.Snowflake, reason string) ! {
 	m.client.rest.request(.delete, '/guilds/${guild_id}/members/${user_id}', reason: reason)!
-	m.client.cache.forget_member(guild_id, user_id)
+	if !m.client.hears(guild_id, .guild_members) {
+		m.client.cache.forget_member(guild_id, user_id)
+	}
 }
 
 struct BanBody {
@@ -371,7 +417,9 @@ pub fn (mut m MemberShorter) ban(guild_id discord.Snowflake, user_id discord.Sno
 		body:   json2.encode(BanBody{int(delete_messages / time.second)})
 		reason: reason
 	)!
-	m.client.cache.forget_member(guild_id, user_id)
+	if !m.client.hears(guild_id, .guild_members) {
+		m.client.cache.forget_member(guild_id, user_id)
+	}
 	m.client.cache.store_ban(guild_id, user_id, true)
 }
 
@@ -459,13 +507,17 @@ pub fn (mut r RoleShorter) edit(guild_id discord.Snowflake, role_id discord.Snow
 		body:   json2.encode(opts)
 		reason: opts.reason
 	)!)!
-	r.client.cache.store_role(guild_id, role)
+	if !r.client.hears(guild_id, .guilds) {
+		r.client.cache.store_role(guild_id, role)
+	}
 	return role
 }
 
 pub fn (mut r RoleShorter) delete(guild_id discord.Snowflake, role_id discord.Snowflake, reason string) ! {
 	r.client.rest.request(.delete, '/guilds/${guild_id}/roles/${role_id}', reason: reason)!
-	r.client.cache.forget_role(guild_id, role_id)
+	if !r.client.hears(guild_id, .guilds) {
+		r.client.cache.forget_role(guild_id, role_id)
+	}
 }
 
 // GuildShorter reads and manages guilds; its fields reach sub-resources, such as
@@ -503,7 +555,9 @@ pub fn (mut g GuildShorter) list() []discord.Guild {
 
 pub fn (mut g GuildShorter) leave(id discord.Snowflake) ! {
 	g.client.rest.request(.delete, '/users/@me/guilds/${id}')!
-	g.client.cache.forget_guild(id)
+	if !g.client.hears(id, .guilds) {
+		g.client.cache.forget_guild(id)
+	}
 }
 
 // UserShorter reads users and sends them direct messages.
@@ -727,11 +781,15 @@ pub fn (mut e EmojiShorter) create(guild_id discord.Snowflake, name string, imag
 		body:   json2.encode(EmojiBody{name, 'data:${image.content_type};base64,${base64.encode(image.data)}', roles})
 		reason: reason
 	)!)!
-	e.client.cache.store_emoji(guild_id, emoji)
+	if !e.client.hears(guild_id, .guild_expressions) {
+		e.client.cache.store_emoji(guild_id, emoji)
+	}
 	return emoji
 }
 
 pub fn (mut e EmojiShorter) delete(guild_id discord.Snowflake, emoji_id discord.Snowflake, reason string) ! {
 	e.client.rest.request(.delete, '/guilds/${guild_id}/emojis/${emoji_id}', reason: reason)!
-	e.client.cache.forget_emoji(guild_id, emoji_id)
+	if !e.client.hears(guild_id, .guild_expressions) {
+		e.client.cache.forget_emoji(guild_id, emoji_id)
+	}
 }

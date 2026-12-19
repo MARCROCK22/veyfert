@@ -525,7 +525,9 @@ pub fn (mut s StageShorter) edit(channel_id discord.Snowflake, opts StageOptions
 		body:   json2.encode(opts)
 		reason: opts.reason
 	)!)!
-	s.client.cache.store_stage_instance(instance)
+	if !s.client.hears(instance.guild_id, .guilds) {
+		s.client.cache.store_stage_instance(instance)
+	}
 	return instance
 }
 
@@ -533,7 +535,9 @@ pub fn (mut s StageShorter) edit(channel_id discord.Snowflake, opts StageOptions
 pub fn (mut s StageShorter) delete(channel_id discord.Snowflake, reason string) ! {
 	s.client.rest.request(.delete, '/stage-instances/${channel_id}', reason: reason)!
 	if instance := s.client.cache.stage_instance(channel_id) {
-		s.client.cache.forget_stage_instance(instance.guild_id, channel_id)
+		if !s.client.hears(instance.guild_id, .guilds) {
+			s.client.cache.forget_stage_instance(instance.guild_id, channel_id)
+		}
 	}
 }
 
@@ -636,7 +640,9 @@ pub fn (mut v VoiceStateShorter) set_suppress(guild_id discord.Snowflake, channe
 // end_poll closes a poll of the bot's before its time.
 pub fn (mut m MessageShorter) end_poll(channel_id discord.Snowflake, message_id discord.Snowflake) !discord.Message {
 	msg := json2.decode[discord.Message](m.client.rest.request(.post, '/channels/${channel_id}/polls/${message_id}/expire')!)!
-	m.client.cache.store_message(msg)
+	if !m.client.hears_messages(channel_id) {
+		m.client.cache.store_message(msg)
+	}
 	return msg
 }
 
@@ -688,7 +694,9 @@ pub fn (mut t ThreadShorter) edit(thread_id discord.Snowflake, opts ThreadEdit) 
 		body:   json2.encode(opts)
 		reason: opts.reason
 	)!)!
-	t.client.cache.store_channel(th)
+	if !t.client.hears_channel(thread_id) {
+		t.client.cache.store_channel(th)
+	}
 	return th
 }
 
@@ -835,7 +843,9 @@ pub fn (mut w WebhookShorter) edit_message(id discord.Snowflake, token string, m
 		files: opts.files
 		auth:  false
 	)!)!
-	w.client.cache.store_message(msg)
+	if !w.client.hears_messages(msg.channel_id) {
+		w.client.cache.store_message(msg)
+	}
 	return msg
 }
 

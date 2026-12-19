@@ -9,9 +9,10 @@ import veyfert.discord
 struct Job {
 	shard     int
 	name      string
-	raw       string
-	duplicate bool // a repeated member or presence update: only raw listeners see it
-	command   bool // a message that may run a prefix command
+	raw       string // what Discord sent, for raw listeners
+	typed     string // the same with the event's `old`, for typed ones
+	duplicate bool   // a repeated member or presence update: only raw listeners see it
+	command   bool   // a message that may run a prefix command
 }
 
 interface Listener {
@@ -317,15 +318,20 @@ fn (mut c Client) dispatch(shard int, name string, raw_in string) {
 		raw = f(name, raw) or { return }
 	}
 	duplicate := name in ['GUILD_MEMBER_UPDATE', 'PRESENCE_UPDATE'] && !c.dedupe.fresh(name, raw)
+	mut typed := raw
 	mut taken := false
 	if !duplicate {
+		if c.wants(name) {
+			typed = with_old(raw, c.cache.previous(name, raw))
+		}
 		c.cache.apply(name, raw)
-		taken = c.run_collectors(name, raw)
+		taken = c.run_collectors(name, typed)
 	}
 	job := Job{
 		shard:     shard
 		name:      name
 		raw:       raw
+		typed:     typed
 		duplicate: duplicate
 	}
 	if name == 'INTERACTION_CREATE' {
@@ -344,6 +350,28 @@ fn (mut c Client) dispatch(shard int, name string, raw_in string) {
 	} else if c.raw_listeners.len > 0 || (!duplicate && c.listeners[name].len > 0) {
 		c.queue(c.jobs, job)
 	}
+}
+
+// wants tells whether a listener or a collector will decode the event.
+fn (mut c Client) wants(name string) bool {
+	if c.listeners[name].len > 0 {
+		return true
+	}
+	c.mu.lock()
+	defer {
+		c.mu.unlock()
+	}
+	return c.collectors[name].len > 0
+}
+
+// with_old adds `old`, the JSON of what the cache had, to an event's JSON object.
+fn with_old(raw string, old string) string {
+	end := raw.last_index('}') or { return raw }
+	if old == '' {
+		return raw
+	}
+	comma := if raw[..end].trim_space().ends_with('{') { '' } else { ',' }
+	return '${raw[..end]}${comma}"old":${old}}'
 }
 
 // queue hands a job to a pool; it counts as pending until a worker has run it.
@@ -407,7 +435,7 @@ fn (mut c Client) run_job(job Job) {
 		return
 	}
 	for l in c.listeners[job.name] {
-		l.call(job.raw, mut c) or { c.logger.error('listener for ${job.name}: ${err}') }
+		l.call(job.typed, mut c) or { c.logger.error('listener for ${job.name}: ${err}') }
 	}
 }
 
@@ -436,7 +464,7 @@ fn (mut d Deduper) fresh(name string, raw string) bool {
 		key = 'm${m.guild_id or { discord.Snowflake{} }}:${(m.user or { discord.User{} }).id}'
 		value = json2.encode(m)
 	} else {
-		p := json2.decode[discord.PresenceUpdate](raw) or { return true }
+		p := json2.decode[discord.MemberPresence](raw) or { return true }
 		key = 'p${p.guild_id or { discord.Snowflake{} }}:${p.user.id}'
 		value = '${p.status}|${json2.encode(p.activities)}|${json2.encode(p.client_status)}'
 	}

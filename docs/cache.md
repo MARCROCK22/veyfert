@@ -88,7 +88,14 @@ if perms.has(.manage_messages) {
 ## Writing to it
 
 The shorters keep what Discord answers, so `bot.members.fetch(guild_id, user_id)!` reads the cache
-first and asks Discord only when it is missing (`force: true` always asks). Bots can write too,
+first and asks Discord only when it is missing (`force: true` always asks).
+
+A change or a deletion is different when the gateway will report it, because the bot has the intent
+and runs the guild's shard: the cache changes when the event arrives, moments later, so that its
+listeners still get the [previous value](events.md#the-previous-value). Use what the shorter
+returns, not the cache, right after an edit.
+
+Bots can write too,
 with `store_guild`, `store_channel`, `store_user`, `store_member`, `store_role`, `store_message`,
 `store_emoji`, `store_sticker`, `store_stage_instance` and `store_ban`, and remove with the
 matching `forget_*`.

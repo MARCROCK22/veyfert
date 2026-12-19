@@ -926,12 +926,17 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
 - Guards:
   - [x] Stages: before the permissions, before the options, after them (Seyfert's #485), with a
     `stage()` method or `at(...)`; components and modals have them too.
-- Found in the same comparison and left for later; nobody asked for them yet:
-  - [ ] The previous value in update and delete events, as Seyfert passes `[new, old]`: the cache
-    is written before the listeners run, so a deleted message's content is lost.
-  - [ ] Fields that the hand-written models lack, above all in `Message`, `Channel`, `Guild`,
+- Found in the same comparison. On 2026-12-19 the user asked for an issue for each, resolved one by
+  one; Seyfert 6.2.1, of the same day, has nothing to port (Bun executables, and a memory fix for
+  its separate cache of overwrites, which veyfert keeps inside each channel):
+  - [x] #13, the previous value in update and delete events: `old`, read from the cache before the
+    event is applied and added to the JSON that typed listeners decode. The shorters' own writes
+    hid it, so the ones that edit or delete wait for the event when the gateway will bring it
+    (Seyfert's `setIfNI`). `previous_test.v`.
+  - [ ] #14, the fields that the hand-written models lack, above all in `Message`, `Channel`, `Guild`,
     `Role` and `Attachment`.
-  - [ ] Small changes of Discord's: `is_spoiler` on attachments, obfuscated channels (flag
+  - [ ] #15, modals with choices known at run time, and text displays in them.
+  - [ ] #16, small changes of Discord's: `is_spoiler` on attachments, obfuscated channels (flag
     `1 << 17`), AVIF on the CDN, `Message.actor`, the content scanning flags and audio embeds.
 
 ## 7. Risks and V gaps found

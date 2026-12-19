@@ -65,6 +65,62 @@ fn main() {
 
 A listener that returns an error is logged; the others still run.
 
+## The previous value
+
+Discord only sends what is new, so the events that change or delete something have `old`: what the
+cache had before. It is `none` when the cache did not have it.
+
+```v
+import os
+import veyfert
+import veyfert.cache
+import veyfert.discord
+
+fn main() {
+	mut bot := veyfert.new_client(
+		token:   os.getenv('DISCORD_TOKEN')
+		intents: .guilds | .guild_messages | .message_content | .guild_voice_states
+		cache:   cache.Options{
+			messages: 200 // per channel; without it, old messages are never known
+		}
+	)
+	bot.on[discord.MessageDelete](fn (e discord.MessageDelete, mut c veyfert.Client) ! {
+		old := e.old or { return } // sent before the bot started, or too long ago
+		c.logger.info('${old.author.username} deleted: ${old.content}')
+	})
+	bot.on[discord.MessageUpdate](fn (e discord.MessageUpdate, mut c veyfert.Client) ! {
+		old := e.old or { return }
+		if old.content != e.content { // link previews and pins are updates too
+			c.logger.info('${old.content} -> ${e.content}')
+		}
+	})
+	bot.on[discord.VoiceStateUpdate](fn (e discord.VoiceStateUpdate, mut c veyfert.Client) ! {
+		from := (e.old or { discord.VoiceState{} }).channel_id
+		if from == none && e.channel_id != none {
+			c.logger.info('${e.user_id} joined a voice channel')
+		}
+	})
+	bot.run()!
+}
+```
+
+| Event | `old` |
+|---|---|
+| `MessageUpdate`, `MessageDelete` | `?Message`; needs `cache.Options.messages` |
+| `MessageDeleteBulk` | `[]Message`, the ones the cache had |
+| `ChannelUpdate`, `ThreadUpdate`, `ThreadDelete` | `?Channel`; `ChannelDelete` is already the whole channel |
+| `GuildUpdate`, `GuildDelete` | `?Guild` |
+| `GuildMemberUpdate`, `GuildMemberRemove` | `?Member` |
+| `GuildRoleUpdate`, `GuildRoleDelete` | `?Role` |
+| `GuildEmojisUpdate`, `GuildStickersUpdate` | The whole list before, `?[]GuildEmoji` and `?[]Sticker` |
+| `PresenceUpdate` | `?MemberPresence` |
+| `VoiceStateUpdate` | `?VoiceState`, none when the user was in no channel |
+| `StageInstanceUpdate` | `?StageInstance` |
+| `UserUpdate` | `?User`; only the bot's own user has this event |
+
+`on`, `once`, `wait_for` and `collect` all get it. Raw listeners get Discord's JSON as it came. The
+changes the bot makes itself have it too: see [cache.md](cache.md#writing-to-it).
+
 ## Waiting for an event
 
 `wait_for` blocks until an event passes a filter, or returns `none` after the timeout. It is
@@ -156,7 +212,7 @@ Every gateway event has a type in `veyfert.discord`; a few of them, with their n
 | `discord.MessageReactionAdd`, `MessageReactionRemove`, `MessageReactionRemoveAll`, `MessageReactionRemoveEmoji` | MESSAGE_REACTION_* |
 | `discord.MessagePollVoteAdd`, `MessagePollVoteRemove` | MESSAGE_POLL_VOTE_* |
 | `discord.TypingStart`, `discord.PresenceUpdate`, `discord.UserUpdate` | TYPING_START, PRESENCE_UPDATE, USER_UPDATE |
-| `discord.VoiceState`, `VoiceServerUpdate`, `VoiceChannelStatusUpdate`, `VoiceChannelStartTimeUpdate`, `VoiceChannelEffectSend` | VOICE_* |
+| `discord.VoiceStateUpdate` (or `VoiceState`, without `old`), `VoiceServerUpdate`, `VoiceChannelStatusUpdate`, `VoiceChannelStartTimeUpdate`, `VoiceChannelEffectSend` | VOICE_* |
 | `discord.Interaction` | INTERACTION_CREATE (commands and handlers usually answer these) |
 | `discord.InviteCreate`, `InviteDelete`, `WebhooksUpdate` | INVITE_*, WEBHOOKS_UPDATE |
 | `discord.StageInstanceCreate`, `StageInstanceUpdate`, `StageInstanceDelete` | STAGE_INSTANCE_* |

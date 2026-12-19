@@ -47,7 +47,9 @@ pub fn (mut g GuildShorter) edit(id discord.Snowflake, opts GuildOptions) !disco
 		body:   json2.encode(opts)
 		reason: opts.reason
 	)!)!
-	g.client.cache.store_guild(guild)
+	if !g.client.hears(id, .guilds) {
+		g.client.cache.store_guild(guild)
+	}
 	return guild
 }
 
@@ -490,7 +492,9 @@ pub fn (mut s StickerShorter) create(guild_id discord.Snowflake, file discord.Fi
 		files:      [file]
 		reason:     opts.reason
 	)!)!
-	s.client.cache.store_sticker(guild_id, sticker)
+	if !s.client.hears(guild_id, .guild_expressions) {
+		s.client.cache.store_sticker(guild_id, sticker)
+	}
 	return sticker
 }
 
@@ -509,13 +513,17 @@ pub fn (mut s StickerShorter) edit(guild_id discord.Snowflake, sticker_id discor
 		body:   json2.encode(opts)
 		reason: opts.reason
 	)!)!
-	s.client.cache.store_sticker(guild_id, sticker)
+	if !s.client.hears(guild_id, .guild_expressions) {
+		s.client.cache.store_sticker(guild_id, sticker)
+	}
 	return sticker
 }
 
 pub fn (mut s StickerShorter) delete(guild_id discord.Snowflake, sticker_id discord.Snowflake, reason string) ! {
 	s.client.rest.request(.delete, '/guilds/${guild_id}/stickers/${sticker_id}', reason: reason)!
-	s.client.cache.forget_sticker(guild_id, sticker_id)
+	if !s.client.hears(guild_id, .guild_expressions) {
+		s.client.cache.forget_sticker(guild_id, sticker_id)
+	}
 }
 
 // Channels.
@@ -703,7 +711,7 @@ pub fn (mut m MemberShorter) fetch_permissions(guild_id discord.Snowflake, user_
 }
 
 // presence is a member's presence from the cache, which needs the GUILD_PRESENCES intent.
-pub fn (mut m MemberShorter) presence(guild_id discord.Snowflake, user_id discord.Snowflake) ?discord.PresenceUpdate {
+pub fn (mut m MemberShorter) presence(guild_id discord.Snowflake, user_id discord.Snowflake) ?discord.MemberPresence {
 	return m.client.cache.presence(guild_id, user_id)
 }
 
@@ -747,7 +755,9 @@ pub fn (mut r RoleShorter) edit_positions(guild_id discord.Snowflake, positions 
 		body:   json2.encode(positions)
 		reason: reason
 	)!)!
-	r.client.cache.store_roles(guild_id, roles)
+	if !r.client.hears(guild_id, .guilds) {
+		r.client.cache.store_roles(guild_id, roles)
+	}
 	return roles
 }
 
@@ -779,7 +789,9 @@ pub fn (mut b BanShorter) bulk_create(guild_id discord.Snowflake, user_ids []dis
 		reason: reason
 	)!)!
 	for id in result.banned_users {
-		b.client.cache.forget_member(guild_id, id)
+		if !b.client.hears(guild_id, .guild_members) {
+			b.client.cache.forget_member(guild_id, id)
+		}
 		b.client.cache.store_ban(guild_id, id, true)
 	}
 	return result
@@ -814,6 +826,8 @@ pub fn (mut e EmojiShorter) edit(guild_id discord.Snowflake, emoji_id discord.Sn
 		body:   json2.encode(opts)
 		reason: opts.reason
 	)!)!
-	e.client.cache.store_emoji(guild_id, emoji)
+	if !e.client.hears(guild_id, .guild_expressions) {
+		e.client.cache.store_emoji(guild_id, emoji)
+	}
 	return emoji
 }

@@ -99,6 +99,13 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   `c.application.create_test_entitlement`, and what `discord.channel_type` and
   `testing.Gateway.received` return.
 - `rest.DiscordError.error_code` is a `rest.ErrorCode`: `err.error_code == .missing_permissions`.
+- Update and delete events have `old`, what the cache had before: the content of a deleted message,
+  a member's previous roles, the channel a user left (#13). `discord.VoiceStateUpdate` is the voice
+  event with it; `discord.VoiceState` still works without.
+- `cache.presence()`, `Guild.presences` and `MembersChunk.presences` give a
+  `discord.MemberPresence`; `PresenceUpdate` is the event, with the same fields and `old`.
+- The shorters that edit or delete leave the cache to the gateway event when it will come, so that
+  `old` is right for the bot's own changes. Right after an edit, use what the shorter returns.
 - `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
   run it, and `c.shard_total()` is the bot's shard count (#2).
 

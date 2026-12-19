@@ -1,6 +1,9 @@
 module discord
 
 // Gateway structures and events. Field names mirror Discord's JSON; unknown fields are ignored.
+//
+// `old` is not Discord's: it is what the cache had before the event changed or deleted it, and
+// none when the cache did not have it. Messages are only cached with `cache.Options.messages`.
 
 pub struct Guild {
 pub:
@@ -34,7 +37,7 @@ pub:
 	channels        []Channel
 	threads         []Channel
 	members         []Member
-	presences       []PresenceUpdate
+	presences       []MemberPresence
 	voice_states    []VoiceState
 	stage_instances []StageInstance
 }
@@ -63,15 +66,22 @@ pub:
 	guild_id    ?Snowflake
 }
 
-// PresenceUpdate is a member's status and activities; it needs the GUILD_PRESENCES intent.
-@[Event('PRESENCE_UPDATE')]
-pub struct PresenceUpdate {
+// MemberPresence is a member's status and activities.
+pub struct MemberPresence {
 pub:
 	user          User // only `id` is sure to be set
 	guild_id      ?Snowflake
 	status        string // online, idle, dnd or offline
 	activities    []PresenceActivity
 	client_status ClientStatus
+}
+
+// PresenceUpdate needs the GUILD_PRESENCES intent.
+@[Event('PRESENCE_UPDATE')]
+pub struct PresenceUpdate {
+	MemberPresence
+pub:
+	old ?MemberPresence
 }
 
 pub struct PresenceActivity {
@@ -91,7 +101,8 @@ pub:
 	web     ?string
 }
 
-// VoiceState is who is in which voice channel; a none `channel_id` means the user left.
+// VoiceState is who is in which voice channel; a none `channel_id` means the user left. Listen
+// to VoiceStateUpdate to get the previous state as well.
 @[Event('VOICE_STATE_UPDATE')]
 pub struct VoiceState {
 pub:
@@ -109,6 +120,15 @@ pub:
 	suppress    bool
 }
 
+// VoiceStateUpdate is a user joining, moving, leaving or muting. `old` has the channel they were
+// in.
+@[Event('VOICE_STATE_UPDATE')]
+pub struct VoiceStateUpdate {
+	VoiceState
+pub:
+	old ?VoiceState
+}
+
 pub struct StageInstance {
 pub:
 	id            Snowflake
@@ -121,6 +141,8 @@ pub:
 @[Event('GUILD_UPDATE')]
 pub struct GuildUpdate {
 	Guild
+pub:
+	old ?Guild
 }
 
 // GuildDelete is a guild the bot left or was removed from, or, with `unavailable`, an outage.
@@ -129,6 +151,7 @@ pub struct GuildDelete {
 pub:
 	id          Snowflake
 	unavailable bool
+	old         ?Guild
 }
 
 @[Event('CHANNEL_CREATE')]
@@ -139,6 +162,8 @@ pub struct ChannelCreate {
 @[Event('CHANNEL_UPDATE')]
 pub struct ChannelUpdate {
 	Channel
+pub:
+	old ?Channel
 }
 
 @[Event('CHANNEL_DELETE')]
@@ -154,11 +179,15 @@ pub struct ThreadCreate {
 @[Event('THREAD_UPDATE')]
 pub struct ThreadUpdate {
 	Channel
+pub:
+	old ?Channel
 }
 
 @[Event('THREAD_DELETE')]
 pub struct ThreadDelete {
-	Channel
+	Channel // Discord sends only its ID, kind, guild and parent
+pub:
+	old ?Channel
 }
 
 @[Event('THREAD_LIST_SYNC')]
@@ -181,6 +210,7 @@ pub struct GuildRoleUpdate {
 pub:
 	guild_id Snowflake
 	role     Role
+	old      ?Role
 }
 
 @[Event('GUILD_ROLE_DELETE')]
@@ -188,6 +218,7 @@ pub struct GuildRoleDelete {
 pub:
 	guild_id Snowflake
 	role_id  Snowflake
+	old      ?Role
 }
 
 // GuildMemberAdd, GuildMemberUpdate and GuildMemberRemove need the GUILD_MEMBERS intent.
@@ -199,6 +230,8 @@ pub struct GuildMemberAdd {
 @[Event('GUILD_MEMBER_UPDATE')]
 pub struct GuildMemberUpdate {
 	Member
+pub:
+	old ?Member
 }
 
 @[Event('GUILD_MEMBER_REMOVE')]
@@ -206,6 +239,7 @@ pub struct GuildMemberRemove {
 pub:
 	guild_id Snowflake
 	user     User
+	old      ?Member
 }
 
 @[Event('GUILD_EMOJIS_UPDATE')]
@@ -213,6 +247,7 @@ pub struct GuildEmojisUpdate {
 pub:
 	guild_id Snowflake
 	emojis   []GuildEmoji
+	old      ?[]GuildEmoji
 }
 
 @[Event('GUILD_STICKERS_UPDATE')]
@@ -220,6 +255,7 @@ pub struct GuildStickersUpdate {
 pub:
 	guild_id Snowflake
 	stickers []Sticker
+	old      ?[]Sticker
 }
 
 @[Event('GUILD_BAN_ADD')]
@@ -244,6 +280,8 @@ pub struct MessageCreate {
 @[Event('MESSAGE_UPDATE')]
 pub struct MessageUpdate {
 	Message
+pub:
+	old ?Message
 }
 
 @[Event('MESSAGE_DELETE')]
@@ -252,6 +290,7 @@ pub:
 	id         Snowflake
 	channel_id Snowflake
 	guild_id   ?Snowflake
+	old        ?Message
 }
 
 @[Event('MESSAGE_DELETE_BULK')]
@@ -260,6 +299,7 @@ pub:
 	ids        []Snowflake
 	channel_id Snowflake
 	guild_id   ?Snowflake
+	old        []Message // the ones the cache had, in the order of `ids`
 }
 
 @[Event('MESSAGE_REACTION_ADD')]
@@ -298,6 +338,8 @@ pub:
 @[Event('USER_UPDATE')]
 pub struct UserUpdate {
 	User
+pub:
+	old ?User
 }
 
 @[Event('STAGE_INSTANCE_CREATE')]
@@ -308,6 +350,8 @@ pub struct StageInstanceCreate {
 @[Event('STAGE_INSTANCE_UPDATE')]
 pub struct StageInstanceUpdate {
 	StageInstance
+pub:
+	old ?StageInstance
 }
 
 @[Event('STAGE_INSTANCE_DELETE')]

@@ -208,7 +208,7 @@ pub:
 	chunk_index int
 	chunk_count int
 	nonce       ?string
-	presences   []PresenceUpdate
+	presences   []MemberPresence
 }
 
 pub struct RateLimitedMeta {
