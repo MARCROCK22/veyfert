@@ -6,7 +6,8 @@ import veyfert.discord
 // Modal declares a modal: the fields with @[Label] are its inputs, and `submit` runs with them
 // filled when a user sends it. The field's type sets the input:
 //
-// - `string`: a text input.
+// - `string`: a text input, or with @[Select] or @[Radio] a choice between options that are given
+//   when the modal opens. A list of them picks several, in a select or with @[Checkboxes].
 // - an enum: a select, or a radio group with @[Radio]. A list of one picks several, in a select
 //   or, with @[Checkboxes], in a checkbox group.
 // - `bool`: a checkbox.
@@ -34,13 +35,28 @@ pub:
 	text string
 }
 
-// Radio shows a modal's enum as a radio group, with its 2 to 10 values in sight, not a select.
+// Radio shows a modal's enum as a radio group, with its 2 to 10 values in sight, not a select. On a
+// `string`, the values are the `choices` given to `ctx.modal`.
 @[attribute]
 pub struct Radio {}
 
-// Checkboxes shows a modal's list of an enum as checkboxes, up to 10, not a select.
+// Checkboxes shows a modal's list of an enum as checkboxes, up to 10, not a select. On a list of
+// strings, the values are the `choices` given to `ctx.modal`.
 @[attribute]
 pub struct Checkboxes {}
+
+// Select makes a modal's `string` a select of the `choices` given to `ctx.modal`. A list of
+// strings always is one.
+@[attribute]
+pub struct Select {}
+
+// TextDisplay shows a text above a modal's input, with Discord's markdown. The `texts` given to
+// `ctx.modal` replace it.
+@[attribute]
+pub struct TextDisplay {
+pub:
+	text string
+}
 
 // FileTypes limits the files an attachment option or a modal's file upload takes, by extension:
 // comma-separated 'image', 'video', 'audio' or extensions such as '.pdf', up to 10.
@@ -68,14 +84,22 @@ mut:
 	max           ?int
 	radio         bool
 	checkboxes    bool
+	pick          bool                   // a string that is a select
+	options       []discord.SelectOption // the choices of a string
+	text          string                 // shown above
 	channel_types []discord.ChannelType
 	file_types    []string
 	required      bool
 }
 
-// modal_json builds a modal from the fields of T that have @[Label], in their order.
-fn modal_json[T](form T) ModalJson {
+// modal_json builds a modal from the fields of T that have @[Label], in their order. `opening` is
+// none to check the type before any modal opens, when the choices of its texts are not known. A
+// mistake in the type panics, and one in `opening` is an error.
+fn modal_json[T](form T, opening ?OpenModal) !ModalJson {
 	mut m := ModalJson{}
+	given := opening or { OpenModal{} }
+	mut inputs := []string{}
+	mut pickers := []string{} // the inputs whose choices come in `opening`
 	$for a in T.attributes {
 		$if a is Modal {
 			m.custom_id = a.custom_id
@@ -113,10 +137,34 @@ fn modal_json[T](form T) ModalJson {
 				input.radio = true
 			} $else $if a is Checkboxes {
 				input.checkboxes = true
+			} $else $if a is Select {
+				input.pick = true
+			} $else $if a is TextDisplay {
+				input.text = a.text
 			} $else $if a is Channels {
 				input.channel_types = parse_channel_types(a.types)
 			} $else $if a is FileTypes {
 				input.file_types = parse_file_types(a.types)
+			}
+		}
+		if is_input {
+			inputs << field.name
+			text := given.texts[field.name] or { input.text }
+			if text != '' {
+				m.components << discord.text_display(text)
+			}
+			mut picks := false
+			$if field.typ is string || field.typ is ?string {
+				picks = input.pick || input.radio || input.checkboxes
+			} $else $if field.typ is []string || field.typ is ?[]string {
+				picks = true
+			}
+			if picks {
+				pickers << field.name
+				input.options = given.choices[field.name] or { []discord.SelectOption{} }
+				if opening != none {
+					input.check_choices(input.options.len)!
+				}
 			}
 		}
 		// The generic calls stay out of `$if a is Label`, where V 0.5.3 makes them for the type of
@@ -145,10 +193,29 @@ fn modal_json[T](form T) ModalJson {
 			}
 		}
 	}
-	if m.components.len == 0 || m.components.len > 5 {
-		panic('veyfert: the modal ${T.name} has ${m.components.len} inputs; Discord allows 1 to 5')
+	for name, _ in given.choices {
+		if name !in pickers {
+			return error('veyfert: `choices` has `${name}`, which is not a text of ${T.name} that takes choices; those have @[Select], @[Radio] or @[Checkboxes], or are a list')
+		}
+	}
+	for name, _ in given.texts {
+		if name !in inputs {
+			return error('veyfert: `texts` has `${name}`, which is not an input of ${T.name}')
+		}
+	}
+	m.check() or {
+		if opening == none {
+			panic('${err.msg()} (${T.name})')
+		}
+		return err
 	}
 	return m
+}
+
+fn (m ModalJson) check() ! {
+	if m.components.len == 0 || m.components.len > 5 {
+		return error('veyfert: the modal `${m.custom_id}` has ${m.components.len} components; Discord allows 1 to 5, with its texts')
+	}
 }
 
 // one, one_opt, list and list_opt build the input of a field, prefilled with its value. An enum
@@ -186,21 +253,27 @@ fn (f ModalInput) labelled[E](given []E, list bool) discord.Component {
 		for value in given {
 			picked << '${value}' // `given.map(it.str())` has no type here for V
 		}
-		input = f.choices(choices_of[E](), picked, list)
+		options := choices_of[E]().map(discord.SelectOption{
+			label: it.name
+			value: it.value
+		})
+		f.check_choices(options.len) or { panic(err) }
+		input = f.choices(options, picked, list)
 	} $else $if E is string {
-		if list {
-			f.unsupported('[]string')
+		if list || f.pick || f.radio || f.checkboxes {
+			input = f.choices(f.options, given.filter(it != ''), list)
+		} else {
+			text := if given.len > 0 { given[0] } else { '' }
+			input = discord.text_input(
+				custom_id:   f.name
+				style:       f.style
+				placeholder: f.placeholder
+				value:       if text != '' { text } else { none }
+				required:    f.required
+				min_length:  f.min_length
+				max_length:  f.max_length
+			)
 		}
-		text := if given.len > 0 { given[0] } else { '' }
-		input = discord.text_input(
-			custom_id:   f.name
-			style:       f.style
-			placeholder: f.placeholder
-			value:       if text != '' { text } else { none }
-			required:    f.required
-			min_length:  f.min_length
-			max_length:  f.max_length
-		)
 	} $else $if E is bool {
 		if list {
 			f.unsupported('[]bool')
@@ -246,7 +319,7 @@ fn (f ModalInput) labelled[E](given []E, list bool) discord.Component {
 
 @[noreturn]
 fn (f ModalInput) unsupported(typ string) {
-	panic('veyfert: the modal field `${f.name}` is a ${typ}; lists can be of an enum, discord.User, Member, Role, Channel, Mentionable or Attachment')
+	panic('veyfert: the modal field `${f.name}` is a ${typ}; lists can be of string, an enum, discord.User, Member, Role, Channel, Mentionable or Attachment')
 }
 
 // most is how many values a list takes: its @[Max], or all that Discord allows.
@@ -282,44 +355,59 @@ fn (f ModalInput) select_of(kind discord.ComponentType, presets []discord.Defaul
 	}
 }
 
-fn (f ModalInput) choices(all []ChoiceJson, picked []string, list bool) discord.Component {
+fn (f ModalInput) choices(all []discord.SelectOption, picked []string, list bool) discord.Component {
 	options := all.map(discord.SelectOption{
-		label:   it.name
-		value:   it.value
-		default: if it.value in picked { true } else { none }
+		...it
+		default: if it.value in picked {
+			true
+		} else if picked.len == 0 {
+			it.default
+		} else {
+			none
+		}
 	})
 	if f.radio {
 		if list {
 			panic('veyfert: the modal field `${f.name}` is a list; use @[veyfert.Checkboxes], not Radio')
 		}
-		f.check_count(options.len, 2, 10, 'a radio group')
 		return discord.radio_group(f.name, options, required: f.required)
 	}
 	if f.checkboxes {
 		if !list {
 			panic('veyfert: the modal field `${f.name}` takes one value; use @[veyfert.Radio], not Checkboxes')
 		}
-		f.check_count(options.len, 1, 10, 'a checkbox group')
 		return discord.checkbox_group(f.name, options,
 			required:   f.required
-			min_values: f.min
-			max_values: f.max
+			min_values: f.at_most(f.min, options.len)
+			max_values: f.at_most(f.max, options.len)
 		)
 	}
-	f.check_count(options.len, 1, 25, 'a select')
 	return discord.string_select(
 		custom_id:   f.name
 		placeholder: f.placeholder
 		required:    f.required
-		min_values:  if list { f.min } else { none }
-		max_values:  f.most(list, options.len)
+		min_values:  if list { f.at_most(f.min, options.len) } else { none }
+		max_values:  f.at_most(f.most(list, options.len), options.len)
 		options:     options
 	)
 }
 
-fn (f ModalInput) check_count(n int, min int, max int, what string) {
+// at_most keeps a @[Min] or @[Max] within the choices there are, which may be fewer.
+fn (f ModalInput) at_most(limit ?int, choices int) ?int {
+	n := limit?
+	return if n > choices { choices } else { n }
+}
+
+fn (f ModalInput) check_choices(n int) ! {
+	min, max, what := if f.radio {
+		2, 10, 'a radio group'
+	} else if f.checkboxes {
+		1, 10, 'a checkbox group'
+	} else {
+		1, 25, 'a select'
+	}
 	if n < min || n > max {
-		panic('veyfert: the modal field `${f.name}` has ${n} values; ${what} takes ${min} to ${max}')
+		return error('veyfert: the modal field `${f.name}` has ${n} choices; ${what} takes ${min} to ${max}')
 	}
 }
 
@@ -419,6 +507,10 @@ fn read_values[E](given []string, resolved discord.Resolved) ![]E {
 	for text in given {
 		$if E is $enum {
 			out << parse_enum(unsafe { E(0) }, text)!
+		} $else $if E is string {
+			out << text
+		} $else $if E is bool {
+			out << text == 'true'
 		} $else $if E is discord.Color {
 			out << discord.Color{text.int()}
 		} $else $if E is discord.User {

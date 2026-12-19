@@ -332,19 +332,23 @@ fn (f Files) submit(mut ctx ModalContext) ! {
 	ctx.write(content: '${f.logo.filename}|${extra.map(it.filename)}|${banner}')!
 }
 
+fn components_of[T](form T) []discord.Component {
+	return (modal_json(form, OpenModal{}) or { panic(err) }).components
+}
+
 fn test_a_modal_has_an_input_for_each_type() {
-	assert json2.encode(modal_json(Pickers{
+	assert json2.encode(components_of(Pickers{
 		who: discord.User{
 			id: discord.Snowflake{7}
 		}
-	}).components) == '[{"type":18,"label":"Who","component":{"type":5,"custom_id":"who","placeholder":"Someone","required":true,"default_values":[{"id":"7","type":"user"}]}},{"type":18,"label":"Roles","component":{"type":6,"custom_id":"roles","max_values":3,"required":false}},{"type":18,"label":"Where","component":{"type":8,"custom_id":"where","max_values":25,"required":true,"channel_types":[0,2]}},{"type":18,"label":"Any","component":{"type":7,"custom_id":"any","required":false}},{"type":18,"label":"Staff","component":{"type":5,"custom_id":"staff","min_values":2,"max_values":25,"required":true}}]'
-	assert json2.encode(modal_json(Choices{
+	})) == '[{"type":18,"label":"Who","component":{"type":5,"custom_id":"who","placeholder":"Someone","required":true,"default_values":[{"id":"7","type":"user"}]}},{"type":18,"label":"Roles","component":{"type":6,"custom_id":"roles","max_values":3,"required":false}},{"type":18,"label":"Where","component":{"type":8,"custom_id":"where","max_values":25,"required":true,"channel_types":[0,2]}},{"type":18,"label":"Any","component":{"type":7,"custom_id":"any","required":false}},{"type":18,"label":"Staff","component":{"type":5,"custom_id":"staff","min_values":2,"max_values":25,"required":true}}]'
+	assert json2.encode(components_of(Choices{
 		days:  [.tuesday]
 		agree: true
-	}).components) == '[{"type":18,"label":"Day","component":{"type":21,"custom_id":"day","required":true,"options":[{"label":"Monday","value":"monday"},{"label":"tuesday","value":"tuesday"},{"label":"wednesday","value":"wednesday"}]}},{"type":18,"label":"Days","component":{"type":22,"custom_id":"days","max_values":2,"required":true,"options":[{"label":"Monday","value":"monday"},{"label":"tuesday","value":"tuesday","default":true},{"label":"wednesday","value":"wednesday"}]}},{"type":18,"label":"Moods","component":{"type":3,"custom_id":"moods","max_values":2,"required":false,"options":[{"label":"Happy","value":"happy"},{"label":"tired","value":"tired"}]}},{"type":18,"label":"Agree","component":{"type":23,"custom_id":"agree","default":true}},{"type":18,"label":"Accent","component":{"type":28,"custom_id":"accent","required":true}}]'
-	assert json2.encode(modal_json(Files{
+	})) == '[{"type":18,"label":"Day","component":{"type":21,"custom_id":"day","required":true,"options":[{"label":"Monday","value":"monday"},{"label":"tuesday","value":"tuesday"},{"label":"wednesday","value":"wednesday"}]}},{"type":18,"label":"Days","component":{"type":22,"custom_id":"days","max_values":2,"required":true,"options":[{"label":"Monday","value":"monday"},{"label":"tuesday","value":"tuesday","default":true},{"label":"wednesday","value":"wednesday"}]}},{"type":18,"label":"Moods","component":{"type":3,"custom_id":"moods","max_values":2,"required":false,"options":[{"label":"Happy","value":"happy"},{"label":"tired","value":"tired"}]}},{"type":18,"label":"Agree","component":{"type":23,"custom_id":"agree","default":true}},{"type":18,"label":"Accent","component":{"type":28,"custom_id":"accent","required":true}}]'
+	assert json2.encode(components_of(Files{
 		banner: discord.Color{}
-	}).components) == '[{"type":18,"label":"Logo","component":{"type":19,"custom_id":"logo","required":true,"file_types":["image",".svg"]}},{"type":18,"label":"More","component":{"type":19,"custom_id":"extra","max_values":10,"required":false}},{"type":18,"label":"Banner","component":{"type":28,"custom_id":"banner","required":false,"default":0}}]'
+	})) == '[{"type":18,"label":"Logo","component":{"type":19,"custom_id":"logo","required":true,"file_types":["image",".svg"]}},{"type":18,"label":"More","component":{"type":19,"custom_id":"extra","max_values":10,"required":false}},{"type":18,"label":"Banner","component":{"type":28,"custom_id":"banner","required":false,"default":0}}]'
 }
 
 fn test_a_submitted_modal_fills_every_type() {

@@ -4,8 +4,8 @@ veyfert works around these issues of V and its standard library. Each has an iss
 note on why it has none yet; [PLAN.md](PLAN.md#7-risks-and-v-gaps-found) has the evidence and the
 details.
 
-V's master has fixed every reported issue below except #34962 and #31772, but V 0.5.3 does not have
-the fixes, so the workarounds stay until a release does.
+V's master has fixed every reported issue below except #34962, #34972, #35172 and #31772, but V
+0.5.3 does not have the fixes, so the workarounds stay until a release does.
 
 ## The compiler
 
@@ -26,6 +26,11 @@ the fixes, so the workarounds stay until a release does.
 - In a generic function, `for x in list.map(...)` declares `x` as an `int` and the C compiler
   rejects it ([vlang/v#34972](https://github.com/vlang/v/issues/34972)): keep the list in a
   variable first.
+- A call of a generic method that ends in `field: value` arguments, such as
+  `ctx.modal(form, choices: {...})`, can fail in the C compiler with `'__map_lit_0' undeclared`
+  ([vlang/v#35172](https://github.com/vlang/v/issues/35172)). veyfert calls your handlers in a way
+  that avoids it. If you see it, write the struct out:
+  `ctx.modal(form, veyfert.OpenModal{choices: {...}})`.
 - A flag enum's built-in `zero()` is not found through a module prefix
   ([vlang/v#32882](https://github.com/vlang/v/issues/32882)), so `discord.no_permissions()`
   exists.

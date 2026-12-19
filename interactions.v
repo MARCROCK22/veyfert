@@ -5,7 +5,8 @@ import time
 import veyfert.discord
 
 // CustomId routes the buttons and selects whose custom_id is `id` to this handler: a struct
-// with `run(mut ctx ComponentContext) !`, added with `Client.components.add`.
+// with `run(mut ctx ComponentContext) !`, added with `Client.components.add`. With
+// `submit(mut ctx ModalContext) !` and `Client.modals.add`, it routes a modal built by hand.
 @[attribute]
 pub struct CustomId {
 pub:
@@ -102,6 +103,28 @@ pub struct ModalContext {
 	InteractionContext
 pub:
 	custom_id string
+	// inputs is what was sent, as text, by the custom_id of each input: the field's name in the
+	// modals made from a struct. One left empty has no values.
+	inputs map[string][]string
+}
+
+// value is what the user wrote or picked in an input, as text; none when they left it empty. A
+// checkbox gives 'true' or 'false'.
+pub fn (ctx &ModalContext) value(custom_id string) ?string {
+	values := ctx.inputs[custom_id] or { return none }
+	if values.len == 0 || values[0] == '' {
+		return none
+	}
+	return values[0]
+}
+
+// read gives every value of an input as T: `string`, `bool`, an enum, `discord.Color`, `User`,
+// `Member`, `Role`, `Channel`, `Mentionable` or `Attachment`. An input left empty gives none.
+pub fn (ctx &ModalContext) read[T](custom_id string) ![]T {
+	$if T !is string && T !is bool && T !is $enum && T !is discord.Color && T !is discord.User && T !is discord.Member && T !is discord.Role && T !is discord.Channel && T !is discord.Mentionable && T !is discord.Attachment {
+		$compile_error('veyfert: read gives string, bool, an enum, discord.Color, User, Member, Role, Channel, Mentionable or Attachment')
+	}
+	return read_values[T](ctx.inputs[custom_id] or { []string{} }, ctx.resolved())!
 }
 
 // update edits the message of the component, or of the component that opened the modal, as
@@ -139,16 +162,41 @@ mut:
 // modal opens the modal that `form`'s type declares; fields with a value prefill their inputs.
 // A modal must be the first answer to an interaction.
 pub fn (mut ctx InteractionContext) modal[T](form T, opts OpenModal) ! {
+	mut json := modal_json(form, opts)!
+	if id := opts.custom_id {
+		json.custom_id = id
+	}
+	ctx.send_modal(json)!
+}
+
+// ModalOptions is a modal built by hand, with the constructors of `veyfert.discord`.
+@[params]
+pub struct ModalOptions {
+pub:
+	custom_id  string @[required]
+	title      string @[required]
+	components []discord.Component // 1 to 5: inputs inside `discord.label`, and text displays
+}
+
+// open_modal opens a modal built by hand, for what a struct cannot declare. Its submission goes to
+// the handler with that @[CustomId], or to `wait_for_submission`.
+pub fn (mut ctx InteractionContext) open_modal(opts ModalOptions) ! {
+	json := ModalJson{
+		custom_id:  opts.custom_id
+		title:      opts.title
+		components: opts.components
+	}
+	ctx.send_modal(json)!
+}
+
+fn (mut ctx InteractionContext) send_modal(json ModalJson) ! {
 	if ctx.message != none {
 		return error('veyfert: a prefix command cannot answer with this; it has no interaction')
 	}
 	if ctx.replied {
 		return error('veyfert: a modal must be the first answer to an interaction')
 	}
-	mut json := modal_json(form)
-	if id := opts.custom_id {
-		json.custom_id = id
-	}
+	json.check()!
 	ctx.callback(.modal, json, [])!
 	ctx.replied = true
 }
@@ -159,6 +207,11 @@ pub:
 	// custom_id opens the modal with another ID, such as 'ban:123'; route its submissions with
 	// @[CustomIdRegex] on the modal type.
 	custom_id ?string
+	// choices are the options of the texts with @[Select], @[Radio] or @[Checkboxes], and of the lists
+	// of texts, by the name of their field.
+	choices map[string][]discord.SelectOption
+	// texts are shown above an input, by the name of its field, in place of its @[TextDisplay].
+	texts map[string]string
 }
 
 @[params]
@@ -249,25 +302,29 @@ pub fn (mut ctx InteractionContext) collect_components(each fn (mut c ComponentC
 // wait_for_modal opens `form`'s modal and waits for the author to send it. It returns the form
 // filled and the context to answer the submission; none after `timeout`. That submission skips
 // the modal handlers.
-pub fn (mut ctx InteractionContext) wait_for_modal[T](form T, timeout time.Duration) ?(T, &ModalContext) {
-	ctx.modal(form) or { return none }
-	custom_id := modal_json(form).custom_id
+pub fn (mut ctx InteractionContext) wait_for_modal[T](form T, timeout time.Duration, opts OpenModal) ?(T, &ModalContext) {
+	ctx.modal(form, opts) or {
+		ctx.client.logger.error('${T.name}: the modal did not open: ${err}')
+		return none
+	}
+	custom_id := opts.custom_id or { modal_id[T]() }
+	sent := ctx.wait_for_submission(custom_id, timeout)?
+	mut filled := form
+	fill_modal(mut filled, sent.inputs, sent.resolved()) or { return none }
+	return filled, sent
+}
+
+// wait_for_submission waits for the author to send the modal that `open_modal` opened with that
+// `custom_id`, and returns the context to read and answer it; none after `timeout`. That submission
+// skips the modal handlers.
+pub fn (mut ctx InteractionContext) wait_for_submission(custom_id string, timeout time.Duration) ?&ModalContext {
 	user_id := ctx.author().id
 	i := ctx.client.wait_interaction(fn [custom_id, user_id] (i discord.Interaction) bool {
 		data := i.data or { return false }
 		return i.kind == .modal_submit && data.custom_id or { '' } == custom_id
 			&& interaction_user(i).id == user_id
 	}, timeout)?
-	data := i.data or { discord.InteractionData{} }
-	mut filled := form
-	fill_modal(mut filled, modal_values(data.components or { discord.RawJson{} }), data.resolved or {
-		discord.Resolved{}
-	}) or { return none }
-	return filled, &ModalContext{
-		interaction: i
-		client:      ctx.client
-		custom_id:   custom_id
-	}
+	return ctx.client.modal_context(i, unsafe { nil })
 }
 
 fn interaction_user(i discord.Interaction) discord.User {
@@ -292,6 +349,11 @@ struct ComponentBound[T] {
 // one, `run` and on_after_run.
 fn (b ComponentBound[T]) invoke(mut ctx ComponentContext) {
 	mut handler := b.proto
+	invoke_component(mut handler, mut ctx)
+}
+
+// invoke_component is a function on its own for the reason of `invoke_command`.
+fn invoke_component[T](mut handler T, mut ctx ComponentContext) {
 	guards := ctx.client.components.guards
 	if !handler_guards(mut handler, mut ctx, guards, .before_permissions)
 		|| !handler_guards(mut handler, mut ctx, guards, .before_options)
@@ -395,7 +457,7 @@ fn (r &Components) candidates(custom_id string) []ComponentInvoker {
 
 interface ModalInvoker {
 	passes(mut ctx ModalContext) bool
-	invoke(mut ctx ModalContext, values map[string][]string)
+	invoke(mut ctx ModalContext)
 }
 
 struct ModalBound[T] {
@@ -418,14 +480,19 @@ struct ModalRegexRoute {
 
 // invoke runs a modal: the guards of the stages before the options, which here are its fields,
 // then it fills them and runs on_before_guards, the other guards, `submit` and on_after_run.
-fn (b ModalBound[T]) invoke(mut ctx ModalContext, values map[string][]string) {
+fn (b ModalBound[T]) invoke(mut ctx ModalContext) {
 	mut form := b.proto
+	invoke_modal(mut form, mut ctx)
+}
+
+// invoke_modal is a function on its own for the reason of `invoke_command`.
+fn invoke_modal[T](mut form T, mut ctx ModalContext) {
 	guards := ctx.client.modals.guards
 	if !handler_guards(mut form, mut ctx, guards, .before_permissions)
 		|| !handler_guards(mut form, mut ctx, guards, .before_options) {
 		return
 	}
-	fill_modal(mut form, values, ctx.resolved()) or {
+	fill_modal(mut form, ctx.inputs, ctx.resolved()) or {
 		ctx.reply_error(content: 'Invalid form: ${err.msg()}.') or {}
 		return
 	}
@@ -458,18 +525,42 @@ pub fn (mut r Modals) use[G HandlerGuard](g G) {
 	r.guards << staged_handler_guard(g)
 }
 
-// add registers a modal type, whose `submit(mut ctx ModalContext) !` runs when a user sends it.
+// add registers a modal type, whose `submit(mut ctx ModalContext) !` runs when a user sends it. A
+// type without @[Modal] handles the modals that `open_modal` opens, by @[CustomId] or
+// @[CustomIdRegex].
 pub fn (mut r Modals) add[T](proto T) {
 	if !has_method[T]('submit') {
 		panic('veyfert: the modal ${T.name} needs a `submit` method')
 	}
-	r.by_id[modal_json(proto).custom_id] = ModalInvoker(ModalBound[T]{proto})
+	mut routed := false
+	if modal_id[T]() != '' {
+		json := modal_json(proto, none) or { panic(err) }
+		r.by_id[json.custom_id] = ModalInvoker(ModalBound[T]{proto})
+		routed = true
+	}
 	$for a in T.attributes {
-		$if a is CustomIdRegex {
+		$if a is CustomId {
+			r.by_id[a.id] = ModalInvoker(ModalBound[T]{proto})
+			routed = true
+		} $else $if a is CustomIdRegex {
 			check_regex(a.pattern, T.name)
 			r.regexes << ModalRegexRoute{a.pattern, ModalInvoker(ModalBound[T]{proto})}
+			routed = true
 		}
 	}
+	if !routed {
+		panic('veyfert: ${T.name} needs @[veyfert.Modal(custom_id: ..., title: ...)], or @[veyfert.CustomId(...)] or @[veyfert.CustomIdRegex(...)] for a modal built by hand')
+	}
+}
+
+// modal_id is the custom_id of a type's @[Modal], or '' when it has none.
+fn modal_id[T]() string {
+	$for a in T.attributes {
+		$if a is Modal {
+			return a.custom_id
+		}
+	}
+	return ''
 }
 
 fn (r &Modals) candidates(custom_id string) []ModalInvoker {
@@ -617,17 +708,23 @@ fn (mut c Client) run_component(i discord.Interaction, inline &InlineReply) {
 fn (mut c Client) run_modal(i discord.Interaction, inline &InlineReply) {
 	data := i.data or { return }
 	custom_id := data.custom_id or { '' }
-	mut ctx := &ModalContext{
-		interaction: i
-		client:      c
-		inline:      inline
-		custom_id:   custom_id
-	}
+	mut ctx := c.modal_context(i, inline)
 	for invoker in c.modals.candidates(custom_id) {
 		if invoker.passes(mut ctx) {
-			invoker.invoke(mut ctx, modal_values(data.components or { discord.RawJson{} }))
+			invoker.invoke(mut ctx)
 			return
 		}
 	}
 	c.logger.warn('no handler for the modal `${custom_id}`')
+}
+
+fn (mut c Client) modal_context(i discord.Interaction, inline &InlineReply) &ModalContext {
+	data := i.data or { discord.InteractionData{} }
+	return &ModalContext{
+		interaction: i
+		client:      c
+		inline:      inline
+		custom_id:   data.custom_id or { '' }
+		inputs:      modal_values(data.components or { discord.RawJson{} })
+	}
 }

@@ -635,12 +635,18 @@ struct Bound[T] {
 // failure goes to a hook, never back to the pool.
 fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOption) {
 	mut cmd := b.proto
-	if !run_guards(mut cmd, mut ctx, b.inherited, .before_permissions) {
+	invoke_command(mut cmd, b.inherited, b.bot_perms, mut ctx, options)
+}
+
+// invoke_command is a function on its own because V breaks `ctx.modal(form, choices: {...})` in the
+// methods called on the copy of a generic struct's field (vlang/v#35172).
+fn invoke_command[T](mut cmd T, inherited []StagedGuard, bot_perms discord.Permissions, mut ctx CommandContext, options []discord.InteractionOption) {
+	if !run_guards(mut cmd, mut ctx, inherited, .before_permissions) {
 		return
 	}
-	if u64(b.bot_perms) != 0 {
+	if u64(bot_perms) != 0 {
 		have := discord.Permissions.parse(ctx.interaction.app_permissions or { '0' })
-		missing := unsafe { discord.Permissions(u64(b.bot_perms) & ~u64(have)) }
+		missing := unsafe { discord.Permissions(u64(bot_perms) & ~u64(have)) }
 		if u64(missing) != 0 && !have.has(.administrator) {
 			hook_bot_permissions(cmd, mut ctx, missing)
 			return
@@ -663,7 +669,7 @@ fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOpti
 			}
 		}
 	}
-	if !run_guards(mut cmd, mut ctx, b.inherited, .before_options) {
+	if !run_guards(mut cmd, mut ctx, inherited, .before_options) {
 		return
 	}
 	if !hook_before(cmd, mut ctx, 'on_before_options') {
@@ -690,7 +696,7 @@ fn (b Bound[T]) invoke(mut ctx CommandContext, options []discord.InteractionOpti
 	if !hook_before(cmd, mut ctx, 'on_before_guards') {
 		return
 	}
-	if !run_guards(mut cmd, mut ctx, b.inherited, .after_options) {
+	if !run_guards(mut cmd, mut ctx, inherited, .after_options) {
 		return
 	}
 	$for m in T.methods {
@@ -736,8 +742,7 @@ fn run_guards[T](mut cmd T, mut ctx CommandContext, inherited []StagedGuard, sta
 fn (b Bound[T]) complete(mut ctx AutocompleteContext) ! {
 	$for m in T.methods {
 		$if m.name == 'autocomplete' {
-			cmd := b.proto
-			cmd.autocomplete(mut ctx)!
+			b.proto.autocomplete(mut ctx)!
 			return
 		}
 	}

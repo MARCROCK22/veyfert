@@ -917,8 +917,8 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     values sent, its menu items and nested button reached the handlers, and the user filled in six
     modals that cover every input, required, optional and prefilled, and a command with
     `file_types`. Every value read matched Discord's payload.
-  - Not covered by the typed modals: inputs whose choices are only known at run time, and text
-    displays between the inputs.
+  - Not covered by the typed modals then: inputs whose choices are only known at run time, and text
+    displays between the inputs. Issue #15, below.
 - Enums, asked for by the user on seeing `if cmd.kind == 4`:
   - [x] `discord/types.v` names every number Discord uses for a type, a state or a code, and the models,
     the shorters, the gateway and the tests use them; `rest.ErrorCode` names the REST errors.
@@ -947,7 +947,11 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
       would lose a whole GUILD_CREATE.
     - `examples/basic` compiles in 15.1 s, from 12.9 s, and takes 0.8 MB more. Decoding a plain
       message takes the same or less.
-  - [ ] #15, modals with choices known at run time, and text displays in them.
+  - [x] #15, modals with choices known at run time, and text displays in them: `choices` and `texts`
+    of `ctx.modal`, by field name, for a `string` with `@[Select]` or `@[Radio]`, a `[]string` and
+    `@[TextDisplay]`. A name that is not a field, or a number of choices that Discord refuses, is an
+    error before anything is sent. `ctx.open_modal`, `ctx.wait_for_submission`, `ctx.value` and
+    `ctx.read[T]` for the modals built by hand. `modal_choices_test.v`.
   - [ ] #16, small changes of Discord's: `is_spoiler` on attachments, obfuscated channels (flag
     `1 << 17`), AVIF on the CDN, `Message.actor`, the content scanning flags and audio embeds.
 
@@ -981,6 +985,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
 | 24 | A function type (an anonymous function, a closure, a fn type alias or a field) declares an enum backed by `u64` as C `int`, so a value past bit 31 arrives as 0 when it is called through that type; direct calls are fine | The moderation example's `/timeout` answered "I need these permissions here: ." because `moderate_members` (bit 40) reached `defaults.on_bot_permissions_fail` as 0; the generated C has `typedef void (*_fn_ptr_...)(int)` for `fn (x Big)` | The default permission hooks are called through a function type that takes `u64` (`call_permissions_hook`); tests cover both hooks with `moderate_members` | [vlang/v#32915](https://github.com/vlang/v/issues/32915) |
 | 25 | A struct of the bot that shares its short name with a struct of any imported module loses the interface's type id when the library boxes it in a generic method (`Invoker(Bound[T]{...})`): it compiles, and the first call panics with `interface method veyfert__Invoker.invoke not implemented`. V 0.5.2 was fine; 0.5.3 is not | The generated literal has no `._typ`; a 40-line program without veyfert shows it. Seven other ways of boxing it fail too | None in the library. The examples and guides avoid such names (`BanUser`, not `Ban`), and the gateway's private `Hello` is now `HelloPayload` | [vlang/v#34962](https://github.com/vlang/v/issues/34962) |
 | 26 | In a generic function, `for x in list.map(...)` declares the loop variable as C `int`, whatever the element type is, and the C compiler rejects it. V 0.5.2 was fine; 0.5.3 is not | `parse_names[E]` did not compile; the same loop in a 10-line program does not either | Keep the mapped list in a variable and loop over that | [vlang/v#34972](https://github.com/vlang/v/issues/34972) |
+| 27 | A call of a generic method whose last argument is written as `field: value` pairs loses the statements that the values need (a map literal, `.map`, `or {}`) when the caller's body is first seen while V monomorphizes: the C code uses an undeclared `__map_lit_0` | The `/equip` program of `docs/components.md` did not compile: `run` was called on `mut cmd := b.proto`, the copy of a field of `Bound[T]`. A 30-line program without veyfert shows it. `rewrite_method_level_generic_call` transforms the pairs with no caller to put their statements in | The bodies of `invoke` are generic functions that take the copy (`invoke_command`, `invoke_component`, `invoke_modal`), which V sees in time. Built with a modal opened from `run`, `submit`, a component, a filter, a guard, `check_options`, the hooks and a helper | [vlang/v#35172](https://github.com/vlang/v/issues/35172) |
 
 ## 8. Decisions taken by default
 

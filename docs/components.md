@@ -217,6 +217,7 @@ optional:
 | Field type | Input | Attributes |
 |---|---|---|
 | `string` | A line of text | `Paragraph` for several lines, `Placeholder`, `MinLength`, `MaxLength` |
+| `string` with `Select`, or `[]string` | A select of choices given [when the modal opens](#choices-known-when-it-opens) | `Placeholder`, `Min`, `Max`, `Radio`, `Checkboxes` |
 | an enum | A select with its values | `Placeholder`, or `Radio` for a radio group (2 to 10 values) |
 | a list of an enum | A select of several values | `Placeholder`, `Min`, `Max`, or `Checkboxes` for a checkbox group (up to 10 values) |
 | `bool` | A checkbox | |
@@ -226,7 +227,8 @@ optional:
 | `discord.Color` | A color picker; `color.value` is its RGB number, and as text it is `#5865f2` | |
 
 `Desc` adds a line under any label, and `@[veyfert.Label: 'Text']` on an enum's value changes what
-users read. Other types do not compile.
+users read. `@[veyfert.TextDisplay: '...']` shows a text above the input, with Discord's markdown; it
+counts for the limit of 5. Other types do not compile.
 
 - `ctx.modal(Feedback{})!` opens it as the answer to a command or a component, prefilled with the
   fields' values.
@@ -236,13 +238,129 @@ users read. Other types do not compile.
   Add `@[veyfert.CustomIdRegex('^feedback:')]` to the modal type to route those, and read
   `ctx.custom_id` in `submit`.
 
+### Choices known when it opens
+
+The choices of an enum are fixed when the bot is compiled. When they come from a database or from
+the user, the field is a `string` with `@[veyfert.Select]` or `@[veyfert.Radio]`, or a `[]string` to
+pick several, and `ctx.modal` takes their `choices` by the name of the field:
+
+```v
+import os
+import veyfert
+import veyfert.discord
+
+@[veyfert.Modal(custom_id: 'equip', title: 'Equip')]
+struct Equip {
+mut:
+	character string   @[veyfert.Label: 'Character'; veyfert.Select; veyfert.TextDisplay: 'You have no **gold** left.']
+	items     []string @[veyfert.Checkboxes; veyfert.Label: 'Items'; veyfert.Max: 3]
+}
+
+fn (e Equip) submit(mut ctx veyfert.ModalContext) ! {
+	ctx.write(content: '${e.character} takes ${e.items.join(' and ')}', ephemeral: true)!
+}
+
+@[veyfert.Declare(name: 'equip', description: 'Gives items to a character')]
+struct EquipCommand {}
+
+fn (c EquipCommand) run(mut ctx veyfert.CommandContext) ! {
+	// In a real bot, from its database.
+	characters := {
+		'7': 'Ana the rogue'
+		'9': 'Bo the mage'
+	}
+	mut options := []discord.SelectOption{}
+	for id, name in characters {
+		options << discord.SelectOption{
+			label: name
+			value: id
+		}
+	}
+	ctx.modal(Equip{
+		character: '9' // already picked
+	},
+		choices: {
+			'character': options
+			'items':     ['axe', 'bow', 'rope'].map(discord.SelectOption{
+				label: it
+				value: it
+			})
+		}
+		texts:   {
+			'character': 'You have **12** gold.'
+		}
+	)!
+}
+
+fn main() {
+	mut bot := veyfert.new_client(token: os.getenv('DISCORD_TOKEN'))
+	bot.commands.add(EquipCommand{})
+	bot.modals.add(Equip{})
+	bot.upload_commands()!
+	bot.run()!
+}
+```
+
+- The field gets the `value` of what the user picked, and a value in the form preselects it.
+- `texts` replaces the text above a field, or adds one, by the name of the field.
+- `ctx.modal` returns an error, and opens nothing, when a field has no choices or more than Discord
+  takes: 25 in a select, 2 to 10 in a radio group and up to 10 checkboxes. Check for an empty list
+  before, to tell the user.
+
+### A modal built by hand
+
+`ctx.open_modal` opens any modal made with the constructors of `veyfert.discord`, such as one whose
+inputs change. Its handler is a struct with `@[veyfert.CustomId('id')]` or
+`@[veyfert.CustomIdRegex('^id:')]` and a `submit` method, and reads what was sent by `custom_id`:
+
+```v
+import os
+import veyfert
+import veyfert.discord
+
+@[veyfert.Declare(name: 'quiz', description: 'Asks some questions')]
+struct Quiz {}
+
+fn (q Quiz) run(mut ctx veyfert.CommandContext) ! {
+	mut components := [discord.text_display('**Two** questions.')]
+	for i, question in ['What is V?', 'And veyfert?'] {
+		components << discord.label(question, discord.text_input(custom_id: 'answer:${i}', style: .short), none)
+	}
+	components << discord.label('Who helped you?', discord.user_select(custom_id: 'helpers', required: false, max_values: 3), none)
+	ctx.open_modal(custom_id: 'quiz', title: 'Quiz', components: components)!
+}
+
+@[veyfert.CustomId('quiz')]
+struct QuizAnswers {}
+
+fn (q QuizAnswers) submit(mut ctx veyfert.ModalContext) ! {
+	first := ctx.value('answer:0') or { 'nothing' }
+	helpers := ctx.read[discord.User]('helpers')!
+	ctx.write(content: 'You said "${first}", with ${helpers.len} helpers.', ephemeral: true)!
+}
+
+fn main() {
+	mut bot := veyfert.new_client(token: os.getenv('DISCORD_TOKEN'))
+	bot.commands.add(Quiz{})
+	bot.modals.add(QuizAnswers{})
+	bot.upload_commands()!
+	bot.run()!
+}
+```
+
+- `ctx.value(custom_id)` is the first value, as text, or none when it was left empty.
+- `ctx.read[T](custom_id)!` gives every value as a `string`, a `bool`, an enum, a `discord.Color`,
+  `User`, `Member`, `Role`, `Channel`, `Mentionable` or `Attachment`.
+- `ctx.inputs` is all that was sent, as text.
+
 ## Waiting inside a command
 
 - `ctx.wait_for_component(timeout:, message_id:, custom_id:, anyone:)` waits for the next click
   on the answer's components, by the author unless `anyone`, and returns its context, or `none`.
 - `ctx.wait_for_modal(Form{}, timeout)` opens the form's modal as the answer, waits for the
   author to send it, and returns the filled form and the context to answer the submission, or
-  `none`.
+  `none`. It takes the same `choices`, `texts` and `custom_id` as `ctx.modal` after the timeout.
+- `ctx.wait_for_submission('quiz', timeout)` waits for a modal that `ctx.open_modal` opened.
 
 ```v
 form, mut submitted := ctx.wait_for_modal(Feedback{}, 2 * time.minute) or { return }

@@ -113,6 +113,12 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   left out are in [docs/models.md](docs/models.md#what-is-left-out).
 - `Message.mentions` is a `[]discord.MentionedUser`, the user with their `member`: `mention.User` is
   the plain user. `discord.Media` has more fields, so write `discord.Media{ url: '…' }` with the name.
+- Modals with choices known only when they open (#15): a `string` with `@[Select]` or `@[Radio]`, or a
+  `[]string`, gets its options from `ctx.modal(form, choices: {...})`. `@[TextDisplay: '...']` shows
+  a text above an input, and `texts: {...}` changes it. `ctx.wait_for_modal` takes them too.
+- `ctx.open_modal` opens a modal built by hand. A struct with `@[CustomId]` or `@[CustomIdRegex]` and
+  `submit` handles it, or `ctx.wait_for_submission` waits for it, and `ctx.value`, `ctx.read[T]` and
+  `ctx.inputs` read what was sent.
 - `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
   run it, and `c.shard_total()` is the bot's shard count (#2).
 
