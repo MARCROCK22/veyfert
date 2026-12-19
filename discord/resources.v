@@ -26,7 +26,7 @@ pub:
 	application_id Snowflake
 	name           string
 	slug           string
-	flags          int
+	flags          SkuFlags
 }
 
 pub struct Subscription {
@@ -94,7 +94,7 @@ pub:
 	approximate_member_count   ?int
 	expires_at                 ?string
 	guild_scheduled_event      ?ScheduledEvent
-	flags                      ?int
+	flags                      ?InviteFlags
 	// Only in the lists of a channel or a guild, and when creating:
 	uses       ?int
 	max_uses   ?int

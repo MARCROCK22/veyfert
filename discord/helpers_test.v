@@ -9,7 +9,11 @@ fn test_cdn_urls_follow_the_hash_and_keep_to_what_the_cdn_serves() {
 	base := 'https://cdn.discordapp.com'
 	assert user.avatar_url() == '${base}/avatars/80351110224678912/a_abc.gif'
 	assert user.avatar_url(force_static: true) == '${base}/avatars/80351110224678912/a_abc.png'
-	assert user.avatar_url(size: 100, format: 'webp') == '${base}/avatars/80351110224678912/a_abc.webp?size=100'
+	assert user.avatar_url(size: 100, format: 'webp') == '${base}/avatars/80351110224678912/a_abc.webp?size=100&animated=true'
+	assert user.avatar_url(format: 'avif') == '${base}/avatars/80351110224678912/a_abc.avif?animated=true'
+	assert user.avatar_url(format: 'avif', force_static: true) == '${base}/avatars/80351110224678912/a_abc.avif'
+	assert user.avatar_url(format: 'gif', force_static: true) == '${base}/avatars/80351110224678912/a_abc.png'
+	assert (user.banner_url(format: 'webp') or { '' }) == '${base}/banners/80351110224678912/def.webp'
 	// Sizes and formats the CDN lacks are left out.
 	assert user.avatar_url(size: 99, format: 'bmp') == '${base}/avatars/80351110224678912/a_abc.gif'
 	assert (user.banner_url() or { '' }) == '${base}/banners/80351110224678912/def.png'

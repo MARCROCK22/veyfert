@@ -952,8 +952,11 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     `@[TextDisplay]`. A name that is not a field, or a number of choices that Discord refuses, is an
     error before anything is sent. `ctx.open_modal`, `ctx.wait_for_submission`, `ctx.value` and
     `ctx.read[T]` for the modals built by hand. `modal_choices_test.v`.
-  - [ ] #16, small changes of Discord's: `is_spoiler` on attachments, obfuscated channels (flag
-    `1 << 17`), AVIF on the CDN, `Message.actor`, the content scanning flags and audio embeds.
+  - [x] #16, small changes of Discord's: `is_spoiler` on attachments, obfuscated channels
+    (`channel.is_obfuscated()`, and none from `cache.permissions`), AVIF on the CDN,
+    `Message.actor`, audio embeds and the content scan of the components' media. Every bitfield of
+    the models is a flag enum (`discord/flags.v`), which keeps the bits without a name. The real CDN
+    serves one frame of an animated `webp` or `avif` without `?animated=true`.
 
 ## 7. Risks and V gaps found
 

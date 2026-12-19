@@ -264,6 +264,7 @@ pub:
 	bitrate               ?int
 	user_limit            ?int
 	permission_overwrites ?[]discord.Overwrite
+	flags                 ?discord.ChannelFlags // .spoiler_channel; in a forum with tags, .require_tag
 	reason                string @[skip] // written to the audit log
 }
 
@@ -382,6 +383,7 @@ pub:
 	deaf                         ?bool
 	channel_id                   ?discord.Nullable[discord.Snowflake] // moves the member; null disconnects
 	communication_disabled_until ?discord.Nullable[string]            // ISO 8601; null lifts a timeout
+	flags                        ?discord.MemberFlags                 // only .bypasses_verification
 	reason                       string @[skip] // written to the audit log
 }
 

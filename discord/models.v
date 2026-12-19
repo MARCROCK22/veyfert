@@ -56,8 +56,8 @@ pub:
 	accent_color           ?int
 	bot                    bool
 	system                 bool
-	flags                  int
-	public_flags           int
+	flags                  UserFlags
+	public_flags           UserFlags
 	mfa_enabled            bool // only the bot's own user
 	verified               bool // only the bot's own user
 	avatar_decoration_data ?AvatarDecoration
@@ -76,7 +76,7 @@ pub:
 	deaf                         bool
 	mute                         bool
 	pending                      bool
-	flags                        int
+	flags                        MemberFlags
 	communication_disabled_until ?string
 	banner                       ?string           // the member's banner in this guild
 	avatar_decoration_data       ?AvatarDecoration // the one for this guild
@@ -106,7 +106,7 @@ pub:
 	primary_sku_id                 ?Snowflake
 	slug                           ?string
 	cover_image                    ?string
-	flags                          ?int
+	flags                          ?ApplicationFlags
 	flags_new                      ?string // every flag, as a number too big for `flags`
 	approximate_guild_count        ?int
 	approximate_user_install_count ?int
@@ -374,7 +374,7 @@ pub:
 	permissions   string
 	managed       bool
 	mentionable   bool
-	flags         int
+	flags         RoleFlags
 	tags          ?RoleTags
 }
 
@@ -395,7 +395,7 @@ pub:
 	ephemeral           bool
 	duration_secs       ?f64    // audio and video
 	waveform            ?string // of a voice message, in base64
-	flags               int
+	flags               AttachmentFlags
 	// Only in clips of a stream:
 	clip_participants []User
 	clip_created_at   ?string
@@ -447,7 +447,7 @@ pub:
 	status                ?string // a voice channel's status line
 	permissions           ?string // in interactions: the permissions there of the user who ran it
 	app_permissions       ?string // in interactions: the bot's permissions there
-	flags                 int
+	flags                 ChannelFlags
 
 	default_auto_archive_duration      ?ThreadAutoArchiveDuration // of new threads
 	default_thread_rate_limit_per_user ?int
@@ -632,7 +632,7 @@ pub:
 	pinned            bool
 	webhook_id        ?Snowflake
 	kind              MessageType @[json: 'type']
-	flags             int
+	flags             MessageFlags
 	nonce             ?Nonce
 	position          ?int       // about where it is in its thread
 	application_id    ?Snowflake // the app that answered an interaction or owns the webhook
@@ -651,6 +651,7 @@ pub:
 	application            ?&Application // of `activity`
 	role_subscription_data ?&RoleSubscriptionData
 	shared_client_theme    ?&SharedClientTheme
+	actor                  ?&User // who caused a system message, when it is not the author: who added the bot
 }
 
 pub struct MessageReference {

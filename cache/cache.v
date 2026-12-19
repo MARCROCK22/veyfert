@@ -775,7 +775,8 @@ fn (mut c Cache) delete_messages(channel_id discord.Snowflake, ids []discord.Sno
 
 // permissions works out what a member with `roles` may do in a channel, as Discord does: the
 // guild's roles, then the channel's overwrites (a thread's come from its parent). It is none
-// until the guild and its roles are cached.
+// until the guild and its roles are cached, and for a channel that the bot cannot view, whose
+// overwrites Discord hides.
 pub fn (mut c Cache) permissions(guild_id discord.Snowflake, user_id discord.Snowflake, roles []discord.Snowflake, channel_id discord.Snowflake) ?discord.Permissions {
 	c.mu.rlock()
 	defer {
@@ -804,6 +805,9 @@ pub fn (mut c Cache) permissions(guild_id discord.Snowflake, user_id discord.Sno
 		if parent_id := ch.parent_id {
 			ch = c.channels[parent_id.value] or { ch }
 		}
+	}
+	if ch.is_obfuscated() {
+		return none
 	}
 	mut allowed := u64(0)
 	mut denied := u64(0)

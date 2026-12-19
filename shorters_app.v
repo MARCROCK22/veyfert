@@ -135,7 +135,7 @@ pub:
 	interactions_endpoint_url         ?string
 	install_params                    ?discord.RawJson
 	integration_types_config          ?discord.RawJson
-	flags                             ?int
+	flags                             ?discord.ApplicationFlags
 	icon                              ?discord.Nullable[string] // File.data_uri()
 	cover_image                       ?discord.Nullable[string]
 	tags                              ?[]string
@@ -684,7 +684,7 @@ pub:
 	locked                ?bool
 	invitable             ?bool
 	rate_limit_per_user   ?int
-	flags                 ?int
+	flags                 ?discord.ChannelFlags
 	applied_tags          ?[]discord.Snowflake // forum tags
 	reason                string @[skip] // written to the audit log
 }

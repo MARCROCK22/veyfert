@@ -32,7 +32,7 @@ pub:
 	premium_subscription_count ?int
 	preferred_locale           string
 	system_channel_id          ?Snowflake
-	system_channel_flags       int
+	system_channel_flags       SystemChannelFlags
 	rules_channel_id           ?Snowflake
 	public_updates_channel_id  ?Snowflake
 	safety_alerts_channel_id   ?Snowflake
@@ -133,7 +133,7 @@ pub:
 	assets              ?&ActivityAssets
 	secrets             ?&ActivitySecrets
 	instance            bool
-	flags               int
+	flags               ActivityFlags
 	buttons             []string // their labels; bots cannot read the links
 }
 

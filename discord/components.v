@@ -2,12 +2,6 @@ module discord
 
 import json2
 
-// Message flags for `MessageOptions.flags`; `ephemeral` and components v2 are set for you.
-pub const message_flag_suppress_embeds = 1 << 2
-pub const message_flag_ephemeral = 1 << 6
-pub const message_flag_suppress_notifications = 1 << 12
-pub const message_flag_components_v2 = 1 << 15
-
 @[json_as_number]
 pub enum ComponentType {
 	action_row         = 1
@@ -95,8 +89,8 @@ pub:
 	kind string @[json: 'type'] // 'user', 'role' or 'channel'
 }
 
-// Media is a URL to show: http(s), or attachment://name for a file sent with the message.
-// Media is an image of an embed or a component. Send only `url`: Discord gives the rest.
+// Media is an image of an embed, or the media of a component. Send only `url`, which is http(s), or
+// attachment://name for a file sent with the message: Discord gives the rest.
 pub struct Media {
 pub:
 	url                 string
@@ -107,7 +101,16 @@ pub:
 	placeholder         ?string // a thumbhash
 	placeholder_version ?int
 	description         ?string // alt text
-	flags               ?int
+	flags               ?MediaFlags
+	// Only in components:
+	attachment_id         ?Snowflake // of a file that came with the message
+	content_scan_metadata ?ContentScan
+}
+
+// ContentScan is what Discord found in a media. It can come after the message, in a MESSAGE_UPDATE.
+pub struct ContentScan {
+pub:
+	flags ContentScanFlags
 }
 
 pub struct MediaItem {
@@ -585,9 +588,10 @@ pub:
 	fields      []EmbedField
 	// Only in the embeds that Discord makes from a link:
 	video      ?&EmbedVideo
+	audio      ?&EmbedAudio
 	provider   ?&EmbedProvider
 	components ?RawJson
-	flags      ?int
+	flags      ?EmbedFlags
 }
 
 pub struct EmbedVideo {
@@ -600,7 +604,15 @@ pub:
 	placeholder         ?string
 	placeholder_version ?int
 	description         ?string
-	flags               ?int
+	flags               ?MediaFlags
+}
+
+pub struct EmbedAudio {
+pub:
+	url          ?string
+	proxy_url    ?string
+	content_type ?string
+	description  ?string
 }
 
 // EmbedProvider is the site an embed comes from.

@@ -73,7 +73,9 @@ Turning off what a bot never reads saves memory; presences are the largest on bi
 
 `bot.cache.permissions(guild_id, user_id, roles, channel_id)` works out what a member with those
 roles may do in a channel, as Discord does: the guild's roles, then the channel's overwrites (a
-thread's come from its parent). It is `none` until the guild and its roles are cached.
+thread's come from its parent). It is `none` until the guild and its roles are cached, and for a
+channel that the bot cannot view ([models.md](models.md#channels-the-bot-cannot-view)), because
+Discord hides its overwrites.
 
 ```v
 member := ctx.member() or { return }

@@ -3,7 +3,7 @@ module discord
 pub const cdn_base = 'https://cdn.discordapp.com'
 
 // What the CDN serves, as Seyfert lists it.
-pub const image_formats = ['webp', 'png', 'jpg', 'jpeg', 'gif']
+pub const image_formats = ['webp', 'avif', 'png', 'jpg', 'jpeg', 'gif']
 pub const sticker_formats = ['png', 'json', 'gif']
 pub const sound_formats = ['mp3', 'ogg']
 pub const tag_badge_formats = ['png', 'jpeg', 'webp']
@@ -14,7 +14,7 @@ pub struct ImageOptions {
 pub:
 	size         int    // one of image_sizes; 0 leaves it to Discord
 	format       string // one of image_formats; '' is gif for animated hashes and png otherwise
-	force_static bool   // png even for an animated hash
+	force_static bool   // a still image even for an animated hash: png, or `format` when it is not gif
 }
 
 // check tells whether the CDN serves this size and format. The URL helpers leave out a value
@@ -29,17 +29,22 @@ pub fn (o ImageOptions) check() ! {
 }
 
 fn image_url(url string, hash string, opts ImageOptions) string {
-	format := if opts.force_static && hash.starts_with('a_') {
-		'png'
-	} else if opts.format in image_formats {
+	animated := hash.starts_with('a_') && !opts.force_static
+	format := if opts.format in image_formats && !(opts.force_static && opts.format == 'gif') {
 		opts.format
-	} else if hash.starts_with('a_') {
+	} else if animated {
 		'gif'
 	} else {
 		'png'
 	}
-	full := '${url}.${format}'
-	return if opts.size in image_sizes { '${full}?size=${opts.size}' } else { full }
+	mut query := []string{}
+	if opts.size in image_sizes {
+		query << 'size=${opts.size}'
+	}
+	if animated && format in ['webp', 'avif'] {
+		query << 'animated=true' // without it the CDN serves the first frame
+	}
+	return '${url}.${format}' + if query.len > 0 { '?' + query.join('&') } else { '' }
 }
 
 // cdn_image builds the URL of a CDN image, such as `cdn_image('icons/${guild_id}', hash)`.

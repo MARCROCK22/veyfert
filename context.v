@@ -41,18 +41,19 @@ pub struct MessageOptions {
 pub:
 	content    ?string
 	embeds     ?[]discord.Embed
-	components ?[]discord.Component // components v2 set message_flag_components_v2 for you
+	components ?[]discord.Component // components v2 set the flag `components_v2` for you
 	files      []discord.File
 	// attachments are the message's current attachments an edit keeps; the new `files` are
 	// added after them. `[]` keeps none, so the files replace them. none sends no list and
-	// leaves it to Discord, unless a file has a description: then only the files are listed.
+	// leaves it to Discord, unless a file has a description or is a spoiler: then only the
+	// files are listed.
 	attachments      ?[]discord.AttachmentRef
 	poll             ?discord.Poll
 	allowed_mentions ?discord.AllowedMentions
 	ephemeral        bool // only the author sees it; answers and followups only
 	tts              bool
-	flags            int                // more message flags, such as message_flag_suppress_embeds
-	reply_to         ?discord.Snowflake // the message this one replies to, in the same channel
+	flags            discord.MessageFlags // more flags: .suppress_embeds | .suppress_notifications
+	reply_to         ?discord.Snowflake   // the message this one replies to, in the same channel
 }
 
 struct MessagePayload {
@@ -63,7 +64,7 @@ struct MessagePayload {
 	poll              ?discord.Poll
 	allowed_mentions  ?discord.AllowedMentions
 	tts               ?bool
-	flags             ?int
+	flags             ?discord.MessageFlags
 	message_reference ?discord.MessageReference
 }
 
@@ -73,13 +74,14 @@ struct AttachmentPayload {
 	id          string
 	filename    ?string
 	description ?string
+	is_spoiler  ?bool
 }
 
 // attachments_payload lists the attachments a message ends with: the kept ones, then one per
-// new file. It is none when `attachments` is none and no file has a description, so the
-// payload is what it was before the field existed.
+// new file. It is none when `attachments` is none and no file has a description or is a
+// spoiler, so the payload is what it was before the field existed.
 fn attachments_payload(opts MessageOptions) ?[]AttachmentPayload {
-	if opts.attachments == none && opts.files.all(it.description == '') {
+	if opts.attachments == none && opts.files.all(it.description == '' && !it.is_spoiler) {
 		return none
 	}
 	mut list := []AttachmentPayload{}
@@ -88,6 +90,7 @@ fn attachments_payload(opts MessageOptions) ?[]AttachmentPayload {
 			id:          a.id.str()
 			filename:    a.filename
 			description: a.description
+			is_spoiler:  a.is_spoiler
 		}
 	}
 	for i, f in opts.files {
@@ -95,6 +98,7 @@ fn attachments_payload(opts MessageOptions) ?[]AttachmentPayload {
 			id:          i.str()
 			filename:    f.name
 			description: if f.description != '' { f.description } else { none }
+			is_spoiler:  if f.is_spoiler { true } else { none }
 		}
 	}
 	return list
@@ -111,11 +115,11 @@ fn message_payload(opts MessageOptions) !MessagePayload {
 	}
 	mut flags := opts.flags
 	if opts.ephemeral {
-		flags |= discord.message_flag_ephemeral
+		flags.set(.ephemeral)
 	}
 	if components := opts.components {
 		if components.any(it.needs_v2()) {
-			flags |= discord.message_flag_components_v2
+			flags.set(.components_v2)
 		}
 	}
 	return MessagePayload{
@@ -134,7 +138,7 @@ fn message_payload(opts MessageOptions) !MessagePayload {
 		} else {
 			none
 		}
-		flags:             if flags != 0 { flags } else { none }
+		flags:             if int(flags) != 0 { flags } else { none }
 	}
 }
 
@@ -246,7 +250,7 @@ pub fn (mut ctx InteractionContext) defer_reply(ephemeral bool) ! {
 	} else {
 		ctx.callback(.deferred_channel_message_with_source, MessagePayload{
 			flags: if ephemeral {
-				discord.message_flag_ephemeral
+				discord.MessageFlags.ephemeral
 			} else {
 				none
 			}

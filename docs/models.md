@@ -58,6 +58,7 @@ Besides its content, author and embeds, a `discord.Message` has:
 | `interaction_metadata` | The interaction it answers: who ran it, and the message or the modal behind it |
 | `poll` | The poll, with `expiry` and `results` |
 | `thread` | The thread that started from it |
+| `actor` | Who caused a system message when it is not the author, such as who added a bot |
 | `reactions` | The reactions, with how many of each, when the message is fetched |
 | `sticker_items` | Its stickers |
 | `components` | Its components, as `?RawJson` |
@@ -124,6 +125,30 @@ Discord's IDs are `discord.Snowflake`, a `u64` that travels as a string in JSON.
   `perms.names()` lists them.
 - `discord.no_permissions()` and `discord.all_permissions()`.
 
+## Flags
+
+Discord's bitfields are flag enums too, with a name for every documented bit: `msg.flags`,
+`attachment.flags`, `embed.flags`, `channel.flags`, `role.flags`, `member.flags`,
+`user.public_flags`, `guild.system_channel_flags` and the rest.
+
+```v
+if msg.flags.has(.suppress_embeds) || msg.attachments.any(it.is_spoiler()) {
+	// ...
+}
+```
+
+- `has` is true with any of the flags in `.a | .b`, and `all` with every one of them.
+- A bit that Discord adds later is kept, without a name. `int(msg.flags)` is the number.
+- Discord scans the media for explicit content, gore and self-harm. The result is in the `flags` of
+  attachments and embeds, and in the `content_scan_metadata` of a component's media. It can come
+  after the message, in a `MessageUpdate`.
+
+## Channels the bot cannot view
+
+The gateway also sends the channels that the bot cannot view, with the name `___hidden___`. In them
+only `id`, `kind`, `position` and `parent_id` are true, so check `channel.is_obfuscated()` before
+you list channels. A `ChannelUpdate` brings the real one when the bot can view it.
+
 ## Types and states
 
 Discord's numbers are enums with Discord's names: `channel.kind == .guild_voice`,
@@ -140,7 +165,8 @@ Discord's numbers are enums with Discord's names: `channel.kind == .guild_voice`
 
 ## Files
 
-`discord.File` is a name, bytes, a content type and an optional `description` (alt text):
+`discord.File` is a name, bytes, a content type and an optional `description` (alt text).
+`is_spoiler: true` blurs it until someone clicks it:
 
 - `discord.file_from_path('chart.png')!`: the type comes from the extension.
 - `discord.file_from_url('https://…', 'name.png')!`: downloads it.
@@ -148,16 +174,20 @@ Discord's numbers are enums with Discord's names: `channel.kind == .guild_voice`
   wins.
 - `file.data_uri()`: the file as a `data:` URI, as some endpoints want images.
 
-`discord.AttachmentRef{id, filename, description}` points to an attachment a message already
+`discord.AttachmentRef{id, filename, description, is_spoiler}` points to an attachment a message already
 has, for `MessageOptions.attachments`; see [responses.md](responses.md#replacing-attachments).
 
 ## CDN URLs
 
 The models build the URLs of the images Discord serves. `discord.ImageOptions` has `size` (one
 of `discord.image_sizes`: 16, 32, 64, 100, 128, 256, 512, 1024, 2048 or 4096), `format` (one of
-`discord.image_formats`: `webp`, `png`, `jpg`, `jpeg` or `gif`) and `force_static` (a still
+`discord.image_formats`: `webp`, `avif`, `png`, `jpg`, `jpeg` or `gif`) and `force_static` (a still
 image even for an animated one). A size or format the CDN does not offer
 is left out of the URL; `ImageOptions.check()!` reports it.
+
+An animated image is a `gif` unless you ask for another format. `webp` and `avif` stay animated, are
+smaller, and work for the images that were uploaded in those formats, which do not convert well to
+`gif`.
 
 | Method or function | Image |
 |---|---|

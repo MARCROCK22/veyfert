@@ -31,7 +31,7 @@ pub:
 	discovery_splash              ?discord.Nullable[string]
 	banner                        ?discord.Nullable[string]
 	system_channel_id             ?discord.Nullable[discord.Snowflake]
-	system_channel_flags          ?int
+	system_channel_flags          ?discord.SystemChannelFlags
 	rules_channel_id              ?discord.Nullable[discord.Snowflake]
 	public_updates_channel_id     ?discord.Nullable[discord.Snowflake]
 	safety_alerts_channel_id      ?discord.Nullable[discord.Snowflake]
@@ -572,7 +572,7 @@ pub fn (mut ch ChannelShorter) member_permissions(channel_id discord.Snowflake, 
 	_, guild_id := ch.cached_guild_channel(channel_id)!
 	user := member.user or { return error('veyfert: the member has no user') }
 	return ch.client.cache.permissions(guild_id, user.id, member.roles, channel_id) or {
-		error('veyfert: guild ${guild_id} is not in the cache')
+		error('veyfert: guild ${guild_id} is not in the cache, or the bot cannot view channel ${channel_id}')
 	}
 }
 
@@ -580,7 +580,7 @@ pub fn (mut ch ChannelShorter) member_permissions(channel_id discord.Snowflake, 
 pub fn (mut ch ChannelShorter) role_permissions(channel_id discord.Snowflake, role_id discord.Snowflake) !discord.Permissions {
 	_, guild_id := ch.cached_guild_channel(channel_id)!
 	return ch.client.cache.permissions(guild_id, discord.Snowflake{}, [role_id], channel_id) or {
-		error('veyfert: guild ${guild_id} is not in the cache')
+		error('veyfert: guild ${guild_id} is not in the cache, or the bot cannot view channel ${channel_id}')
 	}
 }
 

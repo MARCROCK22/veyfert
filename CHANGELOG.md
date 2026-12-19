@@ -119,6 +119,20 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 - `ctx.open_modal` opens a modal built by hand. A struct with `@[CustomId]` or `@[CustomIdRegex]` and
   `submit` handles it, or `ctx.wait_for_submission` waits for it, and `ctx.value`, `ctx.read[T]` and
   `ctx.inputs` read what was sent.
+- Discord's bitfields are flag enums (#16): `msg.flags.has(.ephemeral)` instead of
+  `msg.flags & 64 != 0`, and `flags: .suppress_embeds` instead of
+  `flags: discord.message_flag_suppress_embeds`, whose four constants are gone. It changes the type
+  of every `flags` in the models, `User.public_flags`, `Guild.system_channel_flags`, and the same
+  options of the shorters; `int(msg.flags)` is still the number. `ThreadMember.flags`, which Discord
+  does not document, is an `int` as before.
+- `is_spoiler` blurs a `discord.File`, or a kept attachment with `discord.AttachmentRef`, and
+  `attachment.is_spoiler()` tells (#16).
+- `channel.is_obfuscated()` tells the channels that the bot cannot view, which the gateway now sends as
+  `___hidden___`. `cache.permissions` gives none for them, because their overwrites are hidden (#16).
+- The CDN helpers take `format: 'avif'`. An animated image asked as `webp` or `avif` is now animated;
+  `force_static: true` keeps it still, and keeps the format too (#16).
+- `Message.actor`, `Embed.audio`, `discord.ContentScan` in the media of components, and `flags` in
+  `ChannelOptions` and `MemberOptions` (#16).
 - `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
   run it, and `c.shard_total()` is the bot's shard count (#2).
 

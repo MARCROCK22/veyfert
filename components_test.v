@@ -123,12 +123,12 @@ fn test_an_overflow_menu_in_a_row_needs_components_v2() ! {
 	payload := message_payload(
 		components: [discord.action_row(discord.button(label: 'a', custom_id: 'a'), more)]
 	)!
-	assert (payload.flags or { 0 }) == discord.message_flag_components_v2
+	assert (payload.flags or { discord.MessageFlags.crossposted }) == .components_v2
 }
 
 fn test_the_payload_sets_flags_and_validates_embeds() ! {
 	v2 := message_payload(components: [discord.text_display('hi')], ephemeral: true)!
-	assert (v2.flags or { 0 }) == discord.message_flag_components_v2 | discord.message_flag_ephemeral
+	assert (v2.flags or { discord.MessageFlags.crossposted }) == discord.MessageFlags.components_v2 | .ephemeral
 	v1 := message_payload(
 		components: [discord.action_row(discord.button(label: 'a', custom_id: 'a'))]
 	)!
@@ -218,6 +218,17 @@ fn test_an_edit_lists_the_attachments_it_keeps() ! {
 			description: 'Old'
 		}]
 	)!) == '{"attachments":[{"id":"77"},{"id":"78","description":"Old"},{"id":"0","filename":"b.txt"},{"id":"1","filename":"card.png","description":"Page 2"}]}'
+	// A spoiler is told in the list too, and can be taken away from a kept attachment.
+	assert json2.encode(message_payload(
+		files:       [discord.File{ name: 'end.png', is_spoiler: true }]
+		attachments: [discord.AttachmentRef{
+			id:         discord.Snowflake{
+				value: 77
+			}
+			is_spoiler: false
+		}]
+	)!) == '{"attachments":[{"id":"77","is_spoiler":false},{"id":"0","filename":"end.png","is_spoiler":true}]}'
+	assert json2.encode(message_payload(files: [discord.File{ name: 'a.png', is_spoiler: true }])!) == '{"attachments":[{"id":"0","filename":"a.png","is_spoiler":true}]}'
 	// Removing every attachment needs no files.
 	assert json2.encode(message_payload(attachments: [])!) == '{"attachments":[]}'
 

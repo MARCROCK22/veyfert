@@ -30,7 +30,7 @@ fn test_a_forward_brings_the_original_message() {
 	assert original.content == 'news'
 	file := original.attachments[0]
 	assert file.title or { '' } == 'A' && file.description or { '' } == 'a voice'
-	assert file.ephemeral && file.flags == 8 && file.duration_secs or { 0.0 } == 2.5
+	assert file.ephemeral && file.is_spoiler() && file.duration_secs or { 0.0 } == 2.5
 }
 
 fn test_a_message_tells_the_interaction_it_answers() {
@@ -140,4 +140,67 @@ fn test_what_is_only_received_is_not_sent() {
 	assert e.kind or { '' } == 'video' && (e.video or { panic('no video') }).width or { 0 } == 640
 	assert (e.provider or { panic('no provider') }).name or { '' } == 'YouTube'
 	assert (e.thumbnail or { Media{} }).proxy_url or { '' } == 'p'
+}
+
+fn test_flags_have_names_and_keep_what_discord_adds_later() ! {
+	text := '{"id":"1","channel_id":"2","author":{"id":"3","public_flags":65536},"flags":1073745920,"attachments":[{"id":"6","filename":"a.png","size":1,"url":"u","proxy_url":"p","flags":88}],"actor":{"id":"4","username":"ana"}}'
+	m := json2.decode[Message](text)!
+	assert m.flags.has(.suppress_notifications) && m.flags.has(.ephemeral) == false
+	assert m.author.public_flags == .verified_bot
+	assert m.attachments[0].is_spoiler() && m.attachments[0].flags.all(.explicit_content | .gore_content)
+	assert !m.attachments[0].flags.has(.self_harm_content)
+	assert (m.actor or { panic('no actor') }).username == 'ana'
+	encoded := json2.encode(m)
+	assert encoded.contains('"flags":1073745920')
+	// A message without them has no flag set.
+	plain := json2.decode[Message]('{"id":"1","channel_id":"2","author":{"id":"3"}}')!
+	assert int(plain.flags) == 0 && plain.actor == none
+}
+
+fn test_flags_have_discords_values() {
+	assert int(MessageFlags.ephemeral) == 1 << 6
+	assert int(MessageFlags.failed_to_mention_some_roles_in_thread) == 1 << 8
+	assert int(MessageFlags.suppress_notifications) == 1 << 12
+	assert int(MessageFlags.components_v2) == 1 << 15
+	assert int(AttachmentFlags.spoiler) == 1 << 3
+	assert int(AttachmentFlags.self_harm_content) == 1 << 7
+	assert int(EmbedFlags.explicit_content) == 1 << 4
+	assert int(EmbedFlags.self_harm_content) == 1 << 7
+	assert int(MediaFlags.animated) == 1 && int(MediaFlags.embed_animated) == 1 << 5
+	assert int(ContentScanFlags.self_harm_content) == 1 << 2
+	assert int(ChannelFlags.pinned) == 1 << 1
+	assert int(ChannelFlags.obfuscated) == 1 << 17
+	assert int(ChannelFlags.spoiler_channel) == 1 << 21
+	assert int(UserFlags.hypesquad_bravery) == 1 << 6
+	assert int(UserFlags.team_pseudo_user) == 1 << 10
+	assert int(UserFlags.bug_hunter_level_2) == 1 << 14
+	assert int(UserFlags.bot_http_interactions) == 1 << 19
+	assert int(MemberFlags.automod_quarantined_username) == 1 << 7
+	assert int(MemberFlags.automod_quarantined_guild_tag) == 1 << 10
+	assert int(SystemChannelFlags.suppress_role_subscription_purchase_notification_replies) == 1 << 5
+	assert int(ApplicationFlags.gateway_message_content_limited) == 1 << 19
+	assert int(ApplicationFlags.application_command_badge) == 1 << 23
+	assert int(ActivityFlags.embedded) == 1 << 8
+	assert int(SkuFlags.user_subscription) == 1 << 8
+}
+
+fn test_a_channel_that_the_bot_cannot_view() ! {
+	hidden := json2.decode[Channel]('{"id":"5","type":0,"name":"___hidden___","position":3,"flags":131072}')!
+	assert hidden.is_obfuscated()
+	assert !json2.decode[Channel]('{"id":"5","type":0,"name":"general"}')!.is_obfuscated()
+}
+
+fn test_media_of_embeds_and_components() ! {
+	embed := json2.decode[Embed]('{"type":"link","flags":16,"thumbnail":{"url":"u","flags":32},"audio":{"url":"a.mp3","proxy_url":"p","content_type":"audio/mpeg","description":"a song"}}')!
+	assert (embed.flags or { panic('no flags') }) == .explicit_content
+	assert (embed.thumbnail or { panic('no thumbnail') }).is_animated()
+	audio := embed.audio or { panic('no audio') }
+	assert audio.content_type or { '' } == 'audio/mpeg' && audio.description or { '' } == 'a song'
+	media := json2.decode[Media]('{"url":"u","flags":1,"attachment_id":"7","content_scan_metadata":{"flags":2}}')!
+	assert media.is_animated() && media.attachment_id or { Snowflake{} } == Snowflake{7}
+	assert (media.content_scan_metadata or { panic('no scan') }).flags == .gore_content
+	assert !Media{
+		url: 'u'
+	}.is_animated()
+	assert json2.encode(Media{ url: 'u' }) == '{"url":"u"}'
 }

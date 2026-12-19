@@ -213,4 +213,7 @@ fn test_the_cache_works_out_channel_permissions() {
 		panic('no permissions')
 	}
 	assert owner.has(.administrator)
+	// Discord hides the overwrites of a channel that the bot cannot view.
+	c.dispatch(0, 'CHANNEL_UPDATE', '{"id":"40","type":0,"guild_id":"30","name":"___hidden___","flags":131072,"permission_overwrites":[{"id":"30","type":0,"allow":"0","deny":"1024"}]}')
+	assert c.cache.permissions(discord.Snowflake{30}, discord.Snowflake{8}, [], discord.Snowflake{40}) == none
 }

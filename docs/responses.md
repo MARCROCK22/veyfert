@@ -99,13 +99,13 @@ or `followup` then. Code that does not know, such as a hook, can check `ctx.repl
 | `content` | The text, up to 2000 characters |
 | `embeds` | Up to 10 `discord.Embed`; each is validated against Discord's limits before it is sent |
 | `components` | Buttons, selects, or components v2; see [components.md](components.md) |
-| `files` | Attachments: `discord.File{name, data, content_type, description}` |
+| `files` | Attachments: `discord.File{name, data, content_type, description, is_spoiler}` |
 | `attachments` | In an edit, the attachments the message keeps; see [below](#replacing-attachments) |
 | `poll` | A poll: `discord.poll('Question?', ['Yes', 'No'], 24, false)` |
 | `allowed_mentions` | Who the message may ping: `parse`, `users`, `roles`, `replied_user` |
 | `ephemeral` | Only the author sees it; answers and followups only |
 | `tts` | Read aloud |
-| `flags` | More flags, such as `discord.message_flag_suppress_embeds` |
+| `flags` | More flags: `.suppress_embeds`, `.suppress_notifications` or both, with `\|` |
 | `reply_to` | The message this one replies to, in the same channel |
 
 In an edit, `none` leaves a part as it is, and an empty list removes it: `components: []` takes
@@ -119,6 +119,8 @@ logo := discord.file_from_url('https://vlang.io/img/v-logo.png', 'logo.png')!
 avatar := discord.file_from_base64('a.png', base64_text, 'image/png')! // or a data: URI
 ctx.write(content: 'Files', files: [chart, logo, avatar])!
 ```
+
+`is_spoiler: true` blurs a file until someone clicks it.
 
 An embed shows an attached image with `attachment://name`:
 
@@ -154,10 +156,10 @@ ctx.edit_response(
 )!
 ```
 
-`attachments: none`, the default, sends no list. A file's `description` is sent in the list, so
-an edit with a described file and `attachments: none` keeps only the new files; list the old
-ones to keep them. `attachments` works in every edit: `ctx.update`,
-`ctx.edit_response`, `c.messages.edit` and `c.interactions.edit_message`.
+`attachments: none`, the default, sends no list. A file's `description` and `is_spoiler` are sent in
+the list, so an edit with one of them and `attachments: none` keeps only the new files; list the old
+ones to keep them. `AttachmentRef` changes both in a kept attachment. `attachments` works in every
+edit: `ctx.update`, `ctx.edit_response`, `c.messages.edit` and `c.interactions.edit_message`.
 
 ## Embeds
 
