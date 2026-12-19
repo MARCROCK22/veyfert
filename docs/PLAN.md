@@ -913,6 +913,10 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     uploads, radio groups, checkbox groups, checkboxes and colors.
   - [x] `file_types` on attachment options and file uploads (`@[FileTypes]`).
   - [x] `veyfert.rest.api` generated from the spec of 2026-12-17 (`1d9e9cc`): 455 structs.
+  - Against real Discord, on 2026-12-19: a message with every new component came back with the 88
+    values sent, its menu items and nested button reached the handlers, and the user filled in six
+    modals that cover every input, required, optional and prefilled, and a command with
+    `file_types`. Every value read matched Discord's payload.
   - Not covered by the typed modals: inputs whose choices are only known at run time, and text
     displays between the inputs.
 - Enums, asked for by the user on seeing `if cmd.kind == 4`:
