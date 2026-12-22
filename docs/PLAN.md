@@ -813,7 +813,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] afk: an AFK status that answers mentions and ends with the next message.
   - [ ] automod: banned words, invite links, mass mentions and spam, with timeouts and a log
     (Message Content).
-  - [ ] embed-builder: a modal builds an embed, previewed with buttons before it is sent.
+  - [x] embed-builder: a modal builds an embed, previewed with buttons before it is sent.
   - [ ] temp-voice: join-to-create voice channels that their owner manages and that go when
     empty.
   - [ ] http-interactions: dice, coin flips and choices over `veyfert.server`, without a gateway.
