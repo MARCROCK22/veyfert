@@ -824,7 +824,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] production: settings from the environment, saved sessions, graceful shutdown on a
     signal, REST and command metrics, cache limits, compression and shard ranges.
   - [x] todo: a personal to-do list with buttons.
-  - [ ] birthdays: birthdays announced every day by the Scheduler plugin.
+  - [x] birthdays: birthdays announced every day by the Scheduler plugin.
   - [ ] stats-channels: channel names that show member counts, updated on a schedule.
   - [x] webhooks: post as a character through webhooks.
   - [ ] calculator: a calculator made of buttons.
