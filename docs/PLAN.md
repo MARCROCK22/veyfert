@@ -810,7 +810,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     deny it behind a guard.
   - [x] info: user, server, role and channel info, avatars, and user and message context menus.
   - [x] counting: a counting channel that checks each number (Message Content).
-  - [ ] afk: an AFK status that answers mentions and ends with the next message.
+  - [x] afk: an AFK status that answers mentions and ends with the next message.
   - [ ] automod: banned words, invite links, mass mentions and spam, with timeouts and a log
     (Message Content).
   - [ ] embed-builder: a modal builds an embed, previewed with buttons before it is sent.
