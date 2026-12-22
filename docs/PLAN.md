@@ -830,7 +830,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] calculator: a calculator made of buttons.
   - [x] rps: rock, paper, scissors against a member or the bot.
   - [x] auto-thread: a thread for every message in chosen channels.
-  - [ ] reaction-roles: roles given and taken by reactions on a message.
+  - [x] reaction-roles: roles given and taken by reactions on a message.
 
 **Phase 10 — Gaps and ideas.**
 - Listed on 2026-11-25, when the user asked for everything that could not be ported, what is
