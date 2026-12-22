@@ -802,7 +802,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
 - Left for later (2026-11-25), in this order:
   - [x] logs: message edits and deletions (from the cache), joins, leaves, bans and role changes,
     to a log channel.
-  - [ ] trivia: a question with four buttons that anyone answers (`collect_components` with
+  - [x] trivia: a question with four buttons that anyone answers (`collect_components` with
     `anyone`), then the results.
   - [x] economy: balance, daily and work with cooldown guards, paying another member, a
     leaderboard; a JSON file.
