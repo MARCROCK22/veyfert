@@ -809,7 +809,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [ ] suggestions: a modal posts a suggestion with vote buttons and a thread; staff approve or
     deny it behind a guard.
   - [ ] info: user, server, role and channel info, avatars, and user and message context menus.
-  - [ ] counting: a counting channel that checks each number (Message Content).
+  - [x] counting: a counting channel that checks each number (Message Content).
   - [ ] afk: an AFK status that answers mentions and ends with the next message.
   - [ ] automod: banned words, invite links, mass mentions and spam, with timeouts and a log
     (Message Content).
