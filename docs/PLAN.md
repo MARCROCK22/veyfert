@@ -793,13 +793,17 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   `veyfert.testing`, and it was started against Discord in the test server: it connected, and
   Discord took its commands. The test application has no privileged intents, so bots that need
   one only uploaded their commands. After ten, the user chose to leave the rest for later.
+- The other 23 were made on 2026-12-22, checked in the same way; those that need a privileged
+  intent were started without it. Nobody has clicked their buttons on Discord by hand. Writing
+  them found one bug of the library, now fixed, commands left untranslated in the languages that
+  are aliases of another (`Langs[T]`), and one of V's master, reported (risk 28).
 - Done: moderation, welcome, tickets, role-menu, levels, tictactoe, reminders, tags, starboard
   and giveaway. Writing them found and fixed a V bug, the permissions past bit 31 that the
   default permission hooks lost (risk 24), added `Snowflake.is_zero()`, and suppressed one more
   `net.websocket` race (risk 21). Their tests edited the payloads of `veyfert.testing` by hand,
   so the payloads now give the bot every permission, take `testing.From` (who sends them, roles,
   permissions), and gained `autocomplete_interaction` and `message_menu`.
-- Left for later (2026-11-25), in this order:
+- Left for later on 2026-11-25, and done on 2026-12-22:
   - [x] logs: message edits and deletions (from the cache), joins, leaves, bans and role changes,
     to a log channel.
   - [x] trivia: a question with four buttons that anyone answers (`collect_components` with
@@ -834,9 +838,9 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
 
 **Phase 10 — Gaps and ideas.**
 - Listed on 2026-11-25, when the user asked for everything that could not be ported, what is
-  still pending and what would be worth adding. Nothing here is started. The sources: §1.4, the
-  "not ported" lists of phase 8, the risks in §7, a comparison of Seyfert 6.0.0's `GuildMember`
-  and command context with veyfert, and what the example bots of phase 9 needed.
+  still pending and what would be worth adding; a tick marks what was done since. The sources:
+  §1.4, the "not ported" lists of phase 8, the risks in §7, a comparison of Seyfert 6.0.0's
+  `GuildMember` and command context with veyfert, and what the example bots of phase 9 needed.
 - Not ported, for reference; these are decisions, not tasks:
   - By design (§1.4 and phase 8): workers (`WorkerManager`, `WorkerClient`, the worker cache
     adapter, the REST proxy between workers, hot reload with session handover); loading code at
@@ -855,7 +859,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     (risk 4); attributes with one value and no defaults (risks 3 and 12); flat models because of
     `json2`'s sum types (risk 1).
 - Pending:
-  - [ ] The 23 example bots of phase 9.
+  - [x] The 23 example bots of phase 9.
   - [ ] Benchmarks against Seyfert (phase 8).
   - [ ] The 24 h run with stable memory, phase 1's exit criterion.
   - [ ] Coordinated processes, a `veyfert.workers`: one identify queue for every process, a
@@ -882,6 +886,9 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
 - Ideas:
   - [ ] Durations such as `1d12h` as a helper: the moderation, reminders and giveaway examples
     each have the same function.
+  - [ ] Small gaps that the last example bots met: `ctx.modal` cannot change the title of the modal
+    it opens, `testing.client` takes no cache options or prefixes, and `testing.modal_submit` has
+    no message.
   - [ ] Safe JSON storage (a temporary file, then a rename), perhaps an official plugin: the
     levels, reminders, tags and giveaway examples each have it.
   - [ ] Answers by route in `veyfert.testing`'s fake REST, such as
