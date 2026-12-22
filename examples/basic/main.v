@@ -132,7 +132,7 @@ mut:
 
 @[veyfert.Contexts('guild')]
 @[veyfert.Declare(name: 'config', description: 'Server settings')]
-struct Config {
+struct ServerSettings {
 mut:
 	greeting Greeting @[veyfert.Sub]
 	mod      Mod      @[veyfert.Sub]
@@ -184,7 +184,7 @@ fn main() {
 	bot.commands.add(Search{ catalog: catalog })
 	bot.commands.add(Me{})
 	bot.commands.add(Reconnect{})
-	bot.commands.add(Config{})
+	bot.commands.add(ServerSettings{})
 	bot.commands.add(Slow{})
 	bot.commands.add(ShowAvatar{})
 	bot.commands.add(CountWords{})

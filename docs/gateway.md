@@ -13,12 +13,12 @@ import veyfert.discord
 const sessions_path = '.veyfert/sessions.json'
 
 @[veyfert.Declare(name: 'status', description: 'Changes the status of the bot')]
-struct Status {
+struct SetStatus {
 mut:
 	text string @[veyfert.Desc: 'What the bot is doing']
 }
 
-fn (s Status) run(mut ctx veyfert.CommandContext) ! {
+fn (s SetStatus) run(mut ctx veyfert.CommandContext) ! {
 	ctx.client.set_presence(discord.Presence{
 		activities: [discord.Activity{
 			name:  'custom'
@@ -42,7 +42,7 @@ fn main() {
 		compress: true
 		sessions: veyfert.load_sessions(sessions_path) // resume what the last run left
 	)
-	bot.commands.add(Status{})
+	bot.commands.add(SetStatus{})
 	bot.on[veyfert.GuildsReady](fn (e veyfert.GuildsReady, mut c veyfert.Client) ! {
 		c.logger.info('shard ${e.shard}: ${e.guilds} guilds loaded')
 	})

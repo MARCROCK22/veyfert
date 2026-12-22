@@ -9,9 +9,9 @@ import veyfert
 import veyfert.cache
 
 @[veyfert.Declare(name: 'server', description: 'About this server')]
-struct Server {}
+struct ServerInfo {}
 
-fn (s Server) run(mut ctx veyfert.CommandContext) ! {
+fn (s ServerInfo) run(mut ctx veyfert.CommandContext) ! {
 	guild_id := ctx.guild_id() or { return }
 	guild := ctx.client.cache.guild(guild_id) or { return error('the server is not cached yet') }
 	channels := ctx.client.cache.channels(guild_id)
@@ -35,7 +35,7 @@ fn main() {
 			}))
 		}
 	)
-	bot.commands.add(Server{})
+	bot.commands.add(ServerInfo{})
 	bot.upload_commands()!
 	bot.run()!
 }

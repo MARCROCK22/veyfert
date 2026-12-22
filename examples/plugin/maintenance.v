@@ -8,9 +8,9 @@ import veyfert.discord
 // button and modal except from its owner, and its status says so. To share it among bots, move this file to a
 // module of its own.
 
-// Mode is the state of the plugin. Commands run on several threads, so a mutex guards it.
+// MaintenanceState is the state of the plugin. Commands run on several threads, so a mutex guards it.
 @[heap]
-pub struct Mode {
+pub struct MaintenanceState {
 mut:
 	mu      &sync.Mutex = sync.new_mutex()
 	reason  ?string // none while the bot works normally
@@ -18,7 +18,7 @@ mut:
 }
 
 // reason returns why the bot is in maintenance; none when it is not.
-pub fn (mut m Mode) reason() ?string {
+pub fn (mut m MaintenanceState) reason() ?string {
 	m.mu.lock()
 	defer {
 		m.mu.unlock()
@@ -26,14 +26,14 @@ pub fn (mut m Mode) reason() ?string {
 	return m.reason
 }
 
-fn (mut m Mode) set(reason ?string) {
+fn (mut m MaintenanceState) set(reason ?string) {
 	m.mu.lock()
 	m.reason = reason
 	m.mu.unlock()
 }
 
 // refuse returns the reason too, and counts the refusal.
-fn (mut m Mode) refuse() ?string {
+fn (mut m MaintenanceState) refuse() ?string {
 	m.mu.lock()
 	defer {
 		m.mu.unlock()
@@ -43,7 +43,7 @@ fn (mut m Mode) refuse() ?string {
 	return reason
 }
 
-fn (mut m Mode) refusals() int {
+fn (mut m MaintenanceState) refusals() int {
 	m.mu.lock()
 	defer {
 		m.mu.unlock()
@@ -52,7 +52,7 @@ fn (mut m Mode) refusals() int {
 }
 
 // mode_key is how the bot and other plugins reach the state, typed: `mode_key.get(c)`.
-pub const mode_key = veyfert.SharedKey[&Mode]{'maintenance.mode'}
+pub const mode_key = veyfert.SharedKey[&MaintenanceState]{'maintenance.mode'}
 
 @[heap]
 pub struct Maintenance {
@@ -79,7 +79,7 @@ pub fn (mut m Maintenance) setup(mut c veyfert.Client) ! {
 		app := c.application.fetch()!
 		m.owner_id = (app.owner or { return error('the application has no owner') }).id
 	}
-	mut mode := &Mode{}
+	mut mode := &MaintenanceState{}
 	mode_key.set(mut c, mode, none)!
 	guard := OpenOrOwner{
 		mode:     mode
@@ -102,7 +102,7 @@ pub fn (mut m Maintenance) teardown(mut _ veyfert.Client) ! {}
 
 // OpenOrOwner is a guard for every command, button and menu of the bot.
 struct OpenOrOwner {
-	mode     &Mode
+	mode     &MaintenanceState
 	owner_id discord.Snowflake
 }
 
@@ -131,7 +131,7 @@ fn (g OpenOrOwner) pass(user_id discord.Snowflake) ! {
 
 @[veyfert.Declare(name: 'maintenance', description: 'Turns the maintenance mode on or off')]
 struct SetMaintenance {
-	mode     &Mode
+	mode     &MaintenanceState
 	owner_id discord.Snowflake
 mut:
 	on     bool    @[veyfert.Desc: 'Whether to turn it on']
