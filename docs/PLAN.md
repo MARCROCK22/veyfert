@@ -372,7 +372,8 @@ part is unfinished, according to its own `client/AGENTS.md`.
 - `veyfert.testing`: a fake gateway on its own WebSocket server on 127.0.0.1 (`veyfert.testing.ws`;
   see risk 18), a mock transport that records requests, and payload fixtures.
 - Compile-fail tests: a `.vsh` compiles invalid cases and checks the exact `$compile_error` message.
-- CI on Linux, macOS and Windows; `-race` on Linux and macOS.
+- CI on Linux, macOS and Windows with V's master; `-race` on Linux and macOS. Another job on Linux
+  runs the tests, the examples and the docs' programs with the last release that veyfert supports.
 
 ## 5. Repository layout
 

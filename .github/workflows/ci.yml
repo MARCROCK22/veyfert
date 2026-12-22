@@ -51,3 +51,31 @@ jobs:
           # Known races inside net.websocket; the file says which.
           TSAN_OPTIONS: suppressions=${{ github.workspace }}/veyfert/tests/tsan.supp
         run: v -race -path "$VPATH" test veyfert
+
+  # The jobs above use V's master; this one, the last release that veyfert supports. It takes V's own
+  # build of it, since setup-v would compile it with the bootstrap compiler of master.
+  released-v:
+    name: test (V 0.5.3)
+    runs-on: ubuntu-latest
+    env:
+      VPATH: "@vlib|@vmodules|${{ github.workspace }}"
+    steps:
+      - name: Install V 0.5.3
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO https://github.com/vlang/v/releases/download/0.5.3/v_linux.zip
+          unzip -q v_linux.zip
+          echo "$PWD/v" >> "$GITHUB_PATH"
+          v/v version
+      - uses: actions/checkout@v4
+        with:
+          path: veyfert
+      - name: Tests
+        run: v -path "$VPATH" test veyfert
+      - name: Examples build with warnings as errors
+        run: |
+          for example in veyfert/examples/*/; do
+            v -W -path "$VPATH" -o "example-$(basename "$example")" "$example"
+          done
+      - name: Documentation examples
+        run: v run veyfert/tests/check_docs.vsh
