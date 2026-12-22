@@ -820,7 +820,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] i18n: one bot in several languages with `Langs[T]` and translated commands.
   - [x] plugin: writing a reusable plugin (info, hooks, shared values, a global guard) and
     installing it.
-  - [ ] tested: a bot with its own `main_test.v` that uses `veyfert.testing`.
+  - [x] tested: a bot with its own `main_test.v` that uses `veyfert.testing`.
   - [ ] production: settings from the environment, saved sessions, graceful shutdown on a
     signal, REST and command metrics, cache limits, compression and shard ranges.
   - [ ] todo: a personal to-do list with buttons.
