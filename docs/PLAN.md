@@ -804,7 +804,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     to a log channel.
   - [ ] trivia: a question with four buttons that anyone answers (`collect_components` with
     `anyone`), then the results.
-  - [ ] economy: balance, daily and work with cooldown guards, paying another member, a
+  - [x] economy: balance, daily and work with cooldown guards, paying another member, a
     leaderboard; a JSON file.
   - [ ] suggestions: a modal posts a suggestion with vote buttons and a thread; staff approve or
     deny it behind a guard.
