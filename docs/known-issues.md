@@ -9,12 +9,13 @@ V's master has fixed every reported issue below except #31772 and #35689 (the la
 
 ## The compiler
 
-- With V 0.5.3 and later, a command, component or modal struct of your bot that shares its name with
-  a struct of veyfert compiles, and then panics when it runs, with a message such as
-  `interface method veyfert__Invoker.invoke not implemented`
+- With V 0.5.3, a command, component or modal struct of your bot that shares its name with a type of
+  veyfert, or of a module of V that it imports, compiles, and then panics when it runs, with a message
+  such as `interface method veyfert__Invoker.invoke not implemented`
   ([vlang/v#34962](https://github.com/vlang/v/issues/34962)). Names such as `Ban`, `Role`, `User`,
-  `Poll` or `Event` are affected; call the struct `BanUser` or `PollCommand`. The command's name in
-  Discord does not change.
+  `Poll` or `Event` are affected, and `Config`, `Server`, `Status` or `Mode` because of V's library;
+  call the struct `BanUser` or `PollCommand`. The command's name in Discord does not change. A struct
+  shared by reference, as in `SharedKey[&Mode]`, fails in the C compiler instead.
 - `v fmt` flattens field attributes that take several arguments
   ([vlang/v#32875](https://github.com/vlang/v/issues/32875)), so field attributes take one value
   each: `@[veyfert.Min: 1]`, never `@[Range(min: 1, max: 10)]`.
