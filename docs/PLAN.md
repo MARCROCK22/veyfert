@@ -823,7 +823,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] tested: a bot with its own `main_test.v` that uses `veyfert.testing`.
   - [x] production: settings from the environment, saved sessions, graceful shutdown on a
     signal, REST and command metrics, cache limits, compression and shard ranges.
-  - [ ] todo: a personal to-do list with buttons.
+  - [x] todo: a personal to-do list with buttons.
   - [ ] birthdays: birthdays announced every day by the Scheduler plugin.
   - [ ] stats-channels: channel names that show member counts, updated on a schedule.
   - [ ] webhooks: post as a character through webhooks.
