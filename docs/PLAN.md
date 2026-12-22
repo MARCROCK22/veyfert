@@ -829,7 +829,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] webhooks: post as a character through webhooks.
   - [x] calculator: a calculator made of buttons.
   - [x] rps: rock, paper, scissors against a member or the bot.
-  - [ ] auto-thread: a thread for every message in chosen channels.
+  - [x] auto-thread: a thread for every message in chosen channels.
   - [ ] reaction-roles: roles given and taken by reactions on a message.
 
 **Phase 10 — Gaps and ideas.**
