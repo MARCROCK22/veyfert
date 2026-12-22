@@ -800,7 +800,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   so the payloads now give the bot every permission, take `testing.From` (who sends them, roles,
   permissions), and gained `autocomplete_interaction` and `message_menu`.
 - Left for later (2026-11-25), in this order:
-  - [ ] logs: message edits and deletions (from the cache), joins, leaves, bans and role changes,
+  - [x] logs: message edits and deletions (from the cache), joins, leaves, bans and role changes,
     to a log channel.
   - [ ] trivia: a question with four buttons that anyone answers (`collect_components` with
     `anyone`), then the results.
