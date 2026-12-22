@@ -68,13 +68,23 @@ pub:
 
 // localize adds the translations of `langs` to the commands with @[Locale]. Call it after
 // adding the commands and before uploading them; the locales must be Discord's, such as
-// 'es-ES', 'en-US' or 'pt-BR'.
+// 'es-ES', 'en-US' or 'pt-BR'. An alias gets the translations of the locale it stands for.
 pub fn (mut r Commands) localize[T](langs Langs[T]) {
+	mut sources := map[string]string{} // whose texts each locale uses
+	for locale, _ in langs.by_locale {
+		sources[locale] = locale
+	}
+	for locale, target in langs.aliases {
+		if locale !in sources && target in langs.by_locale {
+			sources[locale] = target
+		}
+	}
 	for mut e in r.entries {
 		if e.locale == '' {
 			continue
 		}
-		for locale, texts in langs.by_locale {
+		for locale, source in sources {
+			texts := langs.by_locale[source] or { continue }
 			text := command_text(texts, e.locale) or {
 				panic('veyfert: the Langs struct has no CommandText field `${e.locale}`')
 			}

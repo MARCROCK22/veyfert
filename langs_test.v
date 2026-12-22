@@ -89,7 +89,7 @@ fn test_commands_take_their_translations_from_langs() {
 	c.commands.add(LocalPing{})
 	c.commands.localize(languages())
 	text := json2.encode(c.commands.entries[0].json)
-	assert text.contains('"name":"ping","name_localizations":{"es-ES":"latencia"},"description":"Checks the bot","description_localizations":{"en-US":"Checks the bot","es-ES":"Comprueba el bot"}')
-	assert text.contains('"name":"mode","name_localizations":{"es-ES":"modo"},"description":"How to measure","description_localizations":{"es-ES":"Cómo medir"}')
-	assert text.contains('{"name":"fast","value":"fast","name_localizations":{"es-ES":"rápido"}}')
+	assert text.contains('"name":"ping","name_localizations":{"es-419":"latencia","es-ES":"latencia"},"description":"Checks the bot","description_localizations":{"en-US":"Checks the bot","es-419":"Comprueba el bot","es-ES":"Comprueba el bot"}'), text
+	assert text.contains('"name":"mode","name_localizations":{"es-419":"modo","es-ES":"modo"},"description":"How to measure","description_localizations":{"es-419":"Cómo medir","es-ES":"Cómo medir"}'), text
+	assert text.contains('{"name":"fast","value":"fast","name_localizations":{"es-419":"rápido","es-ES":"rápido"}}'), text
 }

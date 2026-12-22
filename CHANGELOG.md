@@ -160,6 +160,8 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
 - `upload_commands(guild_id:)` leaves the entry point command out, which Discord rejects there.
 - The comment of `Subscription.status` had two of its values swapped: 1 is inactive and 2 is ending.
   `discord.SubscriptionStatus` has them right.
+- `commands.localize` translates the commands for a language's aliases too, such as `es-419`, as Seyfert
+  does; only the answers were in the user's language.
 - A shard's latency is no longer 0 on Windows when the acknowledgement takes less than 1 ms.
 - `Channel.permissions`, in resolved channels, are those of the user who ran the command; the new
   `app_permissions` are the bot's.
