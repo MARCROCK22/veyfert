@@ -818,7 +818,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     empty.
   - [x] http-interactions: dice, coin flips and choices over `veyfert.server`, without a gateway.
   - [x] i18n: one bot in several languages with `Langs[T]` and translated commands.
-  - [ ] plugin: writing a reusable plugin (info, hooks, shared values, a global guard) and
+  - [x] plugin: writing a reusable plugin (info, hooks, shared values, a global guard) and
     installing it.
   - [ ] tested: a bot with its own `main_test.v` that uses `veyfert.testing`.
   - [ ] production: settings from the environment, saved sessions, graceful shutdown on a
