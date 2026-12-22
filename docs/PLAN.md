@@ -806,7 +806,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     `anyone`), then the results.
   - [x] economy: balance, daily and work with cooldown guards, paying another member, a
     leaderboard; a JSON file.
-  - [ ] suggestions: a modal posts a suggestion with vote buttons and a thread; staff approve or
+  - [x] suggestions: a modal posts a suggestion with vote buttons and a thread; staff approve or
     deny it behind a guard.
   - [ ] info: user, server, role and channel info, avatars, and user and message context menus.
   - [x] counting: a counting channel that checks each number (Message Content).
