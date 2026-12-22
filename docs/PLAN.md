@@ -816,7 +816,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] embed-builder: a modal builds an embed, previewed with buttons before it is sent.
   - [ ] temp-voice: join-to-create voice channels that their owner manages and that go when
     empty.
-  - [ ] http-interactions: dice, coin flips and choices over `veyfert.server`, without a gateway.
+  - [x] http-interactions: dice, coin flips and choices over `veyfert.server`, without a gateway.
   - [ ] i18n: one bot in several languages with `Langs[T]` and translated commands.
   - [ ] plugin: writing a reusable plugin (info, hooks, shared values, a global guard) and
     installing it.
