@@ -4,7 +4,7 @@ veyfert works around these issues of V and its standard library. Each has an iss
 note on why it has none yet; [PLAN.md](PLAN.md#7-risks-and-v-gaps-found) has the evidence and the
 details.
 
-V's master has fixed every reported issue below except #34962, #34972, #35172 and #31772, but V
+V's master has fixed every reported issue below except #31772 (the last ones on 2026-12-21), but V
 0.5.3 does not have the fixes, so the workarounds stay until a release does.
 
 ## The compiler

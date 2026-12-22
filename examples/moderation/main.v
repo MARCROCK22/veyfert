@@ -37,41 +37,30 @@ fn refuse(text string) IError {
 // server owner, or a member whose highest role is not below theirs. Discord enforces the last
 // one for the bot anyway; checking first gives a clear answer.
 fn check_target(mut ctx veyfert.CommandContext, target discord.Member) ! {
-	guild_id := ctx.guild_id() or { return refuse('This only works in servers.') }
+	if !ctx.in_guild() {
+		return refuse('This only works in servers.')
+	}
 	user := target.user or { return refuse('That member left the server.') }
-	bot_id := ctx.client.bot_id()!
-	if user.id == ctx.author().id {
+	author := ctx.author()
+	if user.id == author.id {
 		return refuse('You cannot do that to yourself.')
 	}
-	if user.id == bot_id {
+	if user.id == ctx.client.bot_id()! {
 		return refuse('I will not do that to myself.')
 	}
-	guild := ctx.client.cache.guild(guild_id) or { return } // not loaded yet: Discord decides
+	guild := ctx.guild()!
 	if user.id == guild.owner_id {
 		return refuse('Nobody can do that to the server owner.')
 	}
-	target_top := highest_role(mut ctx.client, guild_id, target.roles)
-	if ctx.author().id != guild.owner_id {
-		author := ctx.member() or { return refuse('This only works in servers.') }
-		if highest_role(mut ctx.client, guild_id, author.roles) <= target_top {
+	if author.id != guild.owner_id {
+		theirs := ctx.client.members.highest_role(guild.id, user.id)!
+		if !ctx.client.members.highest_role(guild.id, author.id)!.is_above(theirs) {
 			return refuse('${user.username} has a role as high as yours.')
 		}
 	}
-	me := ctx.client.members.fetch(guild_id, bot_id)!
-	if highest_role(mut ctx.client, guild_id, me.roles) <= target_top {
+	if !ctx.client.members.manageable(guild.id, user.id)! {
 		return refuse('My highest role must be above the highest role of ${user.username}.')
 	}
-}
-
-// highest_role is the position of the highest of `roles`; @everyone is 0.
-fn highest_role(mut c veyfert.Client, guild_id discord.Snowflake, roles []discord.Snowflake) int {
-	mut top := 0
-	for role in c.cache.roles(guild_id) {
-		if role.id in roles && role.position > top {
-			top = role.position
-		}
-	}
-	return top
 }
 
 // notify tells `user` by DM what happened and why. Members may close their DMs, so a failure

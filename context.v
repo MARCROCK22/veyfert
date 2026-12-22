@@ -155,6 +155,38 @@ pub fn (ctx &InteractionContext) channel_id() ?discord.Snowflake {
 	return ctx.interaction.channel_id
 }
 
+// in_guild tells whether the interaction comes from a server, and not from a direct message.
+pub fn (ctx &InteractionContext) in_guild() bool {
+	return ctx.interaction.guild_id != none
+}
+
+// guild is the server of the interaction: from the cache, or from Discord. It fails in direct
+// messages, and in servers where the user has the app and the bot is not.
+pub fn (mut ctx InteractionContext) guild(opts FetchOptions) !discord.Guild {
+	return ctx.client.guilds.fetch(ctx.server()!, opts)
+}
+
+// channel is the channel of the interaction: from the cache, or from Discord.
+pub fn (mut ctx InteractionContext) channel(opts FetchOptions) !discord.Channel {
+	id := ctx.channel_id() or { return error('veyfert: this interaction has no channel') }
+	return ctx.client.channels.fetch(id, opts)
+}
+
+// me is the bot's member in the server of the interaction: from the cache, or from Discord.
+pub fn (mut ctx InteractionContext) me(opts FetchOptions) !discord.Member {
+	return ctx.client.guilds.fetch_self(ctx.server()!, opts)
+}
+
+// fetch_member is the member who triggered the interaction: from the cache, or from Discord.
+// `member` is the one that came with the interaction, and needs no request.
+pub fn (mut ctx InteractionContext) fetch_member(opts FetchOptions) !discord.Member {
+	return ctx.client.members.fetch(ctx.server()!, ctx.author().id, opts)
+}
+
+fn (ctx &InteractionContext) server() !discord.Snowflake {
+	return ctx.guild_id() or { return error('veyfert: this interaction does not come from a server') }
+}
+
 // resolved holds the users, roles, channels, attachments and messages the interaction points to.
 pub fn (ctx &InteractionContext) resolved() discord.Resolved {
 	data := ctx.interaction.data or { return discord.Resolved{} }

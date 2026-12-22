@@ -550,6 +550,12 @@ fn test_message_thread_user_and_webhook_shorters() ! {
 	hit(s, .get, '/channels/40/polls/5/answers/1')
 	assert query_of(s) == 'limit=10'
 
+	s.next = '{"id":"6","channel_id":"41","content":"","message_reference":{"type":1,"message_id":"5","channel_id":"40"}}'
+	copy := c.messages.forward(discord.Message{ id: sf(5), channel_id: sf(40) }, sf(41))!
+	hit(s, .post, '/channels/41/messages')
+	assert s.requests.last().body == '{"message_reference":{"type":1,"message_id":"5","channel_id":"40"}}'
+	assert (copy.message_reference or { discord.MessageReference{} }).kind or { discord.MessageReferenceType.default } == .forward
+
 	s.next = '{"id":"42","type":11,"name":"t"}'
 	c.threads.edit(sf(42), name: 't', archived: true)!
 	hit(s, .patch, '/channels/42')

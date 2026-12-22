@@ -64,6 +64,25 @@ pub fn (mut m MessageShorter) reply(to discord.Message, opts MessageOptions) !di
 	})
 }
 
+// forward sends a copy of a message, as it is now, to another channel. The bot must be able to
+// read it: without the Message Content intent, Discord refuses most messages of others, and what
+// comes back has its `message_snapshots` without the text. It also refuses system messages and
+// those with a poll, a call or an activity.
+pub fn (mut m MessageShorter) forward(message discord.Message, channel_id discord.Snowflake) !discord.Message {
+	msg := json2.decode[discord.Message](m.client.rest.request(.post,
+		'/channels/${channel_id}/messages',
+		body: json2.encode(MessagePayload{
+			message_reference: discord.MessageReference{
+				kind:       .forward
+				message_id: message.id
+				channel_id: message.channel_id
+			}
+		})
+	)!)!
+	m.client.cache.store_message(msg)
+	return msg
+}
+
 pub fn (mut m MessageShorter) edit(channel_id discord.Snowflake, message_id discord.Snowflake, opts MessageOptions) !discord.Message {
 	msg := json2.decode[discord.Message](m.client.rest.request(.patch,
 		'/channels/${channel_id}/messages/${message_id}',
@@ -239,10 +258,14 @@ pub fn (mut ch ChannelShorter) fetch(id discord.Snowflake, opts FetchOptions) !d
 	return channel
 }
 
-// list returns the channels of a guild, from the cache once the guild has loaded.
+// list returns the channels of a guild, from the cache once the gateway brought the guild.
 pub fn (mut ch ChannelShorter) list(guild_id discord.Snowflake, opts FetchOptions) ![]discord.Channel {
-	if !opts.force && ch.client.cache.options.channels && ch.client.cache.guild(guild_id) != none {
-		return ch.client.cache.channels(guild_id)
+	if !opts.force && ch.client.cache.options.channels {
+		// A guild that a request brought has neither its channels nor a member count.
+		guild := ch.client.cache.guild(guild_id) or { discord.Guild{} }
+		if guild.member_count > 0 {
+			return ch.client.cache.channels(guild_id)
+		}
 	}
 	channels := json2.decode[[]discord.Channel](ch.client.rest.request(.get, '/guilds/${guild_id}/channels')!)!
 	for channel in channels {

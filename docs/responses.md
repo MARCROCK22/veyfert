@@ -175,6 +175,18 @@ before they are sent, so a long title fails with a clear error instead of Discor
 `ctx.channel_id()` the place, and `ctx.interaction` the whole interaction. In a context menu,
 `ctx.target_user()` and `ctx.target_message()` are what was clicked.
 
+These come from the cache, or from Discord when it lacks them; `force: true` asks Discord anyway:
+
+| Method | Gives |
+|---|---|
+| `ctx.guild()!` | The server: its name, its owner |
+| `ctx.channel()!` | The channel |
+| `ctx.me()!` | The bot's member in the server |
+| `ctx.fetch_member()!` | The author's member, current; `ctx.member()` came with the interaction |
+
+All but `ctx.channel()` fail in direct messages, which `ctx.in_guild()` tells apart. They also fail
+in a server where the user installed the app and the bot is not a member.
+
 ## Prefix commands and HTTP
 
 The same methods work for [prefix commands](prefix-commands.md): the answer is a message in the

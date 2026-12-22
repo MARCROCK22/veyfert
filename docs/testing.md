@@ -83,10 +83,12 @@ with `@[BotPerms]` run.
 
 | Function | Builds |
 |---|---|
+| `command_with(name, options)` | A slash command, with the options of the next section |
 | `command_interaction(name, options_json)` | A slash command, with its options as JSON: `'[{"name":"text","type":3,"value":"hi"}]'` |
 | `autocomplete_interaction(name, options_json)` | Someone typing in an option, the one marked `"focused":true` |
 | `component_interaction(custom_id, values)` | A click, or a pick of `values`, on message 200 |
 | `modal_submit(custom_id, values)` | A modal sent with its inputs, by input custom_id |
+| `user_menu(name, target)` | A user context menu command run on a `testing.TargetUser`: bo, user 8, unless it says otherwise |
 | `message_menu(name, message_json)` | A message context menu command run on a message, such as one from `message_create` |
 | `message_create(content)` | A message from ana, for listeners and prefix commands |
 
@@ -106,6 +108,39 @@ testing.command_interaction('ban', '[]', bot_permissions: .send_messages)
 testing.component_interaction('ticket:close:7', [], user_id: '8', roles: ['50'], member_permissions: .manage_threads)
 // A context menu on a message that bo wrote.
 testing.message_menu('Count words', testing.message_create('one two three', user_id: '8', username: 'bo'))
+// A context menu on a user who is a moderator.
+testing.user_menu('Warn', testing.TargetUser{ roles: ['50'] })
+```
+
+### Options
+
+Discord sends an option that points to something (a user, a role, a channel or a file) as an ID,
+with the rest apart. These functions build both:
+
+| Function | Builds |
+|---|---|
+| `value_option(name, value)` | A text, a whole number, a number (`3.0`) or a boolean |
+| `user_option(name, user_id:, username:, roles:, permissions:, bot:, outside:)` | A user with their member, for `discord.User` and `discord.Member`: bo, user 8, by default. With `outside: true` they are not in the server, so they have no member |
+| `role_option(name, role)` | A `discord.Role` |
+| `channel_option(name, channel)` | A `discord.Channel` |
+| `attachment_option(name, file)` | A `discord.Attachment` |
+| `user_option(...).mentionable()`, `role_option(...).mentionable()` | The same, for a `discord.Mentionable` |
+| `sub_option(name, options...)` | The subcommand that runs, with its options |
+| `group_option(name, sub)` | The group of that subcommand |
+
+```v
+// /ban user:@bo reason:spam, by a moderator
+testing.command_with('ban', [
+	testing.user_option('user', roles: ['51']),
+	testing.value_option('reason', 'spam'),
+], roles: ['50'], member_permissions: .ban_members)
+// /config roles add role:@mods
+testing.command_with('config', [
+	testing.group_option('roles', testing.sub_option('add', testing.role_option('role', discord.Role{
+		id:   discord.Snowflake{50}
+		name: 'mods'
+	}))),
+])
 ```
 
 ## Testing without the framework

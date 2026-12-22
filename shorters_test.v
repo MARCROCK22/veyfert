@@ -35,7 +35,7 @@ fn recording_client() (&Client, &Recorder) {
 	mut c := new_client(token: 'test')
 	rec := &Recorder{}
 	c.rest.transport = rec
-	c.dispatch(0, 'RAW_GUILD_CREATE', '{"id":"30","name":"Test","owner_id":"1","channels":[{"id":"40","type":0}],"members":[{"user":{"id":"7","username":"ana"},"roles":[]}]}')
+	c.dispatch(0, 'RAW_GUILD_CREATE', '{"id":"30","name":"Test","owner_id":"1","member_count":1,"channels":[{"id":"40","type":0}],"members":[{"user":{"id":"7","username":"ana"},"roles":[]}]}')
 	return c, rec
 }
 

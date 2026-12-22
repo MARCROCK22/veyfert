@@ -862,15 +862,21 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
     shared global rate limit, routing between processes, resharding with several processes and
     supervision. Proposed, not decided.
   - [ ] Report to V the issues that could not be isolated yet: risks 14, 16 and 17.
-  - [ ] Member checks such as Seyfert's `GuildMember.manageable()`, `bannable()`, `kickable()` and
-    `moderatable()`: the role hierarchy and the bot's permissions. The moderation and role-menu
-    examples wrote their own.
-  - [ ] Context shortcuts such as Seyfert's `ctx.guild()`, `ctx.channel()`, `ctx.me()`,
-    `fetchMember()` and `inGuild()`, from the cache or REST.
-  - [ ] `veyfert.testing`: a `user_menu` builder, and resolved data for user, member, role and
-    channel options, which the moderation and tictactoe tests wrote by hand.
-  - [ ] Forwarding messages: `discord.MessageReference` has no `type`, so the shorters only
-    reply; `veyfert.rest.api` can forward.
+  - [x] Member checks such as Seyfert's `GuildMember.manageable()`, `bannable()`, `kickable()` and
+    `moderatable()`: the role hierarchy and the bot's permissions. On `c.members`, with
+    `highest_role`, and `Role.is_above`; the moderation and role-menu examples use them. As in
+    Seyfert, a role that the cache lacks is asked for once. One that Discord lacks too was deleted
+    and does not count; Seyfert says no then. `members_test.v`.
+  - [x] Context shortcuts such as Seyfert's `ctx.guild()`, `ctx.channel()`, `ctx.me()`,
+    `fetchMember()` and `inGuild()`, from the cache or REST. They made a bug easy to meet:
+    `channels.list` trusted the cache for a guild that a request had brought, without its channels.
+  - [x] `veyfert.testing`: a `user_menu` builder, and resolved data for user, member, role and
+    channel options (`command_with`), which the moderation and tictactoe tests wrote by hand.
+  - [x] Forwarding messages: `c.messages.forward`.
+  - Those four on 2026-12-22, tried on the real server: a forward (Discord leaves out the copy's text
+    without the Message Content intent), the context's methods, the bot's permissions, equal to
+    Discord's in every one with a name, and the checks on the owner and on the bot itself. New roles
+    share position 1 with the bot's, so the tie by age decides there: Discord let the bot delete them.
   - [ ] The privileged intents of the test application, a setting in the Developer Portal, so
     the bots that need them can be started against Discord.
 - Ideas:

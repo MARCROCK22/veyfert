@@ -59,6 +59,7 @@ records in the audit log take a `reason`.
 ```v
 msg := bot.messages.write(channel_id, content: 'Hello')!
 bot.messages.reply(msg, content: 'Replying to myself')!
+bot.messages.forward(msg, log_channel_id)! // a copy of it, as it is now
 bot.reactions.add(channel_id, msg.id, '👍')!
 bot.members.ban(guild_id, user_id, 24 * time.hour, 'raid')! // deletes a day of their messages
 bot.members.timeout(guild_id, user_id, 10 * time.minute, 'spam')!
@@ -70,10 +71,10 @@ guild := bot.guilds.fetch(guild_id)! // from the cache when it is there
 
 | Shorter | What it covers |
 |---|---|
-| `bot.messages` | write, reply, edit, delete, fetch, list, delete_bulk, crosspost, pin, unpin, pins, end_poll, answer_voters |
+| `bot.messages` | write, reply, forward, edit, delete, fetch, list, delete_bulk, crosspost, pin, unpin, pins, end_poll, answer_voters |
 | `bot.reactions` | add, delete_own, delete, list, clear |
 | `bot.channels` | fetch, list, create, edit, delete, typing, set_permission, delete_permission, edit_positions, add_follower, member_permissions, role_permissions, overwrites_for, fetch_member_permissions, fetch_role_permissions, set_voice_status |
-| `bot.members` | fetch, list, search, edit, kick, ban, unban, add_role, remove_role, timeout, resolve, add, roles, sort_roles, permissions, fetch_permissions, presence, voice, has_timeout |
+| `bot.members` | fetch, list, search, edit, kick, ban, unban, add_role, remove_role, timeout, resolve, add, roles, sort_roles, highest_role, manageable, bannable, kickable, moderatable, permissions, fetch_permissions, presence, voice, has_timeout |
 | `bot.roles` | list, fetch, create, edit, delete, member_counts, fetch_permissions, edit_positions |
 | `bot.guilds` | fetch, list, leave, edit, fetch_self, widget_url, incidents, search_messages |
 | `bot.guilds.audit` | fetch (the audit log) |
@@ -95,6 +96,37 @@ guild := bot.guilds.fetch(guild_id)! // from the cache when it is there
 | `bot.stages` | stage instances: fetch, create, edit, delete |
 | `bot.templates` | guild templates: fetch, list, create, sync, edit, delete |
 | `bot.voice_states` | request_speak, set_suppress |
+
+A bot without the Message Content intent can forward its own messages, but most of others Discord
+refuses, and it sees the copies (`message_snapshots`) without their text; people see them whole.
+
+### The role hierarchy
+
+Discord refuses to ban, kick, time out or edit a member whose highest role is not below the bot's.
+These checks tell before trying, to answer with something clearer than "Missing Permissions":
+
+| Check | True when |
+|---|---|
+| `bot.members.manageable(guild_id, user_id)!` | The member is below the bot, and is neither the owner nor the bot itself |
+| `bot.members.bannable(guild_id, user_id)!` | The same, and the bot may ban members |
+| `bot.members.kickable(guild_id, user_id)!` | The same, and the bot may kick members |
+| `bot.members.moderatable(guild_id, user_id)!` | The same, the bot may moderate members (time them out), and the member is not an administrator |
+
+They read the cache, and ask Discord for what it lacks. They say what the bot may do, not what the
+user of a command may: compare their highest roles for that. The owner of the server is above
+everyone, whatever their roles, so check `guild.owner_id` first, as
+[the moderation example](../examples/moderation/main.v) does.
+
+```v
+if !bot.members.bannable(guild_id, user_id)! {
+	return error('I cannot ban them')
+}
+mine := bot.members.highest_role(guild_id, moderator_id)!
+theirs := bot.members.highest_role(guild_id, user_id)!
+if !mine.is_above(theirs) {
+	return error('They have a role as high as yours')
+}
+```
 
 `v doc` shows every method with its options. Shorters that need the application ID ask Discord
 for it once, when the gateway has not given it.

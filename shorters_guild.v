@@ -693,8 +693,105 @@ pub fn (mut m MemberShorter) roles(guild_id discord.Snowflake, user_id discord.S
 // sort_roles returns the roles of a member, highest first.
 pub fn (mut m MemberShorter) sort_roles(guild_id discord.Snowflake, user_id discord.Snowflake, opts FetchOptions) ![]discord.Role {
 	mut roles := m.roles(guild_id, user_id, opts)!
-	roles.sort(a.position > b.position)
+	roles.sort_with_compare(fn (a &discord.Role, b &discord.Role) int {
+		return if a.is_above(*b) { -1 } else { 1 }
+	})
 	return roles
+}
+
+// highest_role returns the highest role of a member; it is @everyone when they have no other.
+// Compare two with `is_above`: `mine.is_above(theirs)`.
+pub fn (mut m MemberShorter) highest_role(guild_id discord.Snowflake, user_id discord.Snowflake, opts FetchOptions) !discord.Role {
+	held := m.fetch(guild_id, user_id, opts)!.roles
+	return top_role(guild_id, held, m.roles_with(guild_id, held, opts)!)
+}
+
+// manageable tells whether the role hierarchy lets the bot act on a member: not on itself, on the
+// server's owner, or on a member whose highest role is not below its own.
+pub fn (mut m MemberShorter) manageable(guild_id discord.Snowflake, user_id discord.Snowflake, opts FetchOptions) !bool {
+	return m.can_act(guild_id, user_id, discord.no_permissions(), opts)
+}
+
+// bannable tells whether the bot can ban a member: `manageable`, and it may ban members.
+pub fn (mut m MemberShorter) bannable(guild_id discord.Snowflake, user_id discord.Snowflake, opts FetchOptions) !bool {
+	return m.can_act(guild_id, user_id, .ban_members, opts)
+}
+
+// kickable tells whether the bot can kick a member: `manageable`, and it may kick members.
+pub fn (mut m MemberShorter) kickable(guild_id discord.Snowflake, user_id discord.Snowflake, opts FetchOptions) !bool {
+	return m.can_act(guild_id, user_id, .kick_members, opts)
+}
+
+// moderatable tells whether the bot can time a member out: `manageable`, it may moderate members,
+// and the member is not an administrator, whom Discord times out for nobody.
+pub fn (mut m MemberShorter) moderatable(guild_id discord.Snowflake, user_id discord.Snowflake, opts FetchOptions) !bool {
+	return m.can_act(guild_id, user_id, .moderate_members, opts)
+}
+
+// can_act tells whether the bot has `needs` in the guild and is above a member.
+fn (mut m MemberShorter) can_act(guild_id discord.Snowflake, user_id discord.Snowflake, needs discord.Permissions, opts FetchOptions) !bool {
+	guild := m.client.guilds.fetch(guild_id, opts)!
+	bot_id := m.client.bot_id()!
+	if user_id == guild.owner_id || user_id == bot_id {
+		return false
+	}
+	theirs := m.fetch(guild_id, user_id, opts)!.roles
+	mine := m.fetch(guild_id, bot_id, opts)!.roles
+	mut held := theirs.clone()
+	held << mine
+	roles := m.roles_with(guild_id, held, opts)!
+	if needs.has(.moderate_members) && guild_permissions(guild_id, theirs, roles).has(.administrator) {
+		return false
+	}
+	if bot_id == guild.owner_id {
+		return true
+	}
+	perms := guild_permissions(guild_id, mine, roles)
+	if !perms.has(.administrator) && !perms.all(needs) {
+		return false
+	}
+	return top_role(guild_id, mine, roles).is_above(top_role(guild_id, theirs, roles))
+}
+
+// roles_with returns the guild's roles, asking Discord again when the cache lacks one of `held`:
+// that one could be the highest. Discord not having it either means that it was deleted.
+fn (mut m MemberShorter) roles_with(guild_id discord.Snowflake, held []discord.Snowflake, opts FetchOptions) ![]discord.Role {
+	roles := m.client.roles.list(guild_id, opts)!
+	ids := roles.map(it.id)
+	if opts.force || held.all(it in ids) {
+		return roles
+	}
+	return m.client.roles.list(guild_id, force: true)!
+}
+
+fn top_role(guild_id discord.Snowflake, held []discord.Snowflake, roles []discord.Role) discord.Role {
+	mut top := discord.Role{}
+	for r in roles {
+		if r.id in held && (top.id.is_zero() || r.is_above(top)) {
+			top = r
+		}
+	}
+	if top.id.is_zero() {
+		// The @everyone role has the guild's ID.
+		return roles.filter(it.id == guild_id)[0] or {
+			discord.Role{
+				id:   guild_id
+				name: '@everyone'
+			}
+		}
+	}
+	return top
+}
+
+// guild_permissions adds up what @everyone and the roles in `held` allow.
+fn guild_permissions(guild_id discord.Snowflake, held []discord.Snowflake, roles []discord.Role) discord.Permissions {
+	mut perms := discord.no_permissions()
+	for r in roles {
+		if r.id == guild_id || r.id in held {
+			perms.set(discord.Permissions.parse(r.permissions))
+		}
+	}
+	return perms
 }
 
 // permissions works out a member's guild permissions from the cache.

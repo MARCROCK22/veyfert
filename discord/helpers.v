@@ -60,6 +60,15 @@ pub fn (r Role) mention() string {
 	return '<@&${r.id}>'
 }
 
+// is_above tells whether a role is higher than another in the server's hierarchy. Of two roles
+// with the same position, the older one is higher.
+pub fn (r Role) is_above(other Role) bool {
+	if r.position != other.position {
+		return r.position > other.position
+	}
+	return r.id.value < other.id.value
+}
+
 // url opens the message in Discord.
 pub fn (m Message) url() string {
 	return 'https://discord.com/channels/${if id := m.guild_id {

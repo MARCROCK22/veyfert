@@ -133,11 +133,22 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   `force_static: true` keeps it still, and keeps the format too (#16).
 - `Message.actor`, `Embed.audio`, `discord.ContentScan` in the media of components, and `flags` in
   `ChannelOptions` and `MemberOptions` (#16).
+- `c.members.manageable`, `bannable`, `kickable` and `moderatable` tell whether the bot can act on a
+  member, by the role hierarchy and its permissions. `c.members.highest_role` and `role.is_above`
+  compare two members; `sort_roles` now breaks ties as Discord does, the older role first.
+- `ctx.guild()`, `ctx.channel()`, `ctx.me()` and `ctx.fetch_member()` read the cache, or ask Discord,
+  and `ctx.in_guild()` tells whether there is a server, in every interaction context.
+- `c.messages.forward(message, channel_id)` forwards a message.
+- `veyfert.testing`: `user_menu`, and `command_with`, whose options (`user_option`, `role_option`,
+  `channel_option`, `attachment_option`, `value_option`, `sub_option`, `group_option`) bring what they
+  point to, so that no test writes `resolved` by hand.
 - `c.shard_latency(id)` is one shard's heartbeat round trip, none when this process does not
   run it, and `c.shard_total()` is the bot's shard count (#2).
 
 ### Fixes
 
+- `c.channels.list` asks Discord when the guild came from a request (`c.guilds.fetch`) and not from the
+  gateway. It gave the few channels the cache had, or none, as in bots that only use REST or HTTP.
 - An interaction goes to one `wait_for_modal`, `wait_for_component`, `wait_for_submission` or
   collection, the last that started. A modal that was closed and opened again gave its submission to
   both waits, and the second answer failed.

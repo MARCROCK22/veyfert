@@ -45,15 +45,14 @@ fn (r RoleMenu) run(mut ctx veyfert.CommandContext) ! {
 	}
 	// 2. Keep the roles the bot can hand out: below its highest role, and not managed by an
 	// integration, such as a bot's own role.
-	me := ctx.client.members.fetch(guild_id, ctx.client.bot_id()!)!
-	top := highest_role(mut ctx.client, guild_id, me.roles)
+	top := ctx.client.members.highest_role(guild_id, ctx.client.bot_id()!)!
 	picked := pick.resolved().roles
 	mut options := []discord.SelectOption{}
 	mut offered := []string{}
 	mut skipped := []string{}
 	for value in pick.values {
 		role := picked[value] or { continue }
-		if role.managed || role.id == guild_id || role.position >= top {
+		if role.managed || role.id == guild_id || !top.is_above(role) {
 			skipped << role.mention()
 			continue
 		}
@@ -95,17 +94,6 @@ fn (r RoleMenu) run(mut ctx veyfert.CommandContext) ! {
 		''
 	}
 	pick.update(content: 'Posted the menu with ${options.len} roles.${note}', components: [])!
-}
-
-// highest_role is the position of the highest of `roles`; @everyone is 0.
-fn highest_role(mut c veyfert.Client, guild_id discord.Snowflake, roles []discord.Snowflake) int {
-	mut top := 0
-	for role in c.cache.roles(guild_id) {
-		if role.id in roles && role.position > top {
-			top = role.position
-		}
-	}
-	return top
 }
 
 // ToggleRoles gives a member each role they pick, or takes it back when they have it.

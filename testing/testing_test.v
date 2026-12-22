@@ -1,5 +1,6 @@
 module testing
 
+import json2
 import time
 import veyfert
 import veyfert.discord
@@ -136,4 +137,132 @@ struct CountWords {}
 fn (c CountWords) run(mut ctx veyfert.CommandContext) ! {
 	msg := ctx.target_message() or { return error('no target') }
 	ctx.write(content: '${msg.content.fields().len} words by ${msg.author.username}')!
+}
+
+@[veyfert.Declare(name: 'give', description: 'Takes an option of every kind that points to something')]
+struct Give {
+mut:
+	user   discord.User         @[veyfert.Desc: 'A user']
+	member ?discord.Member      @[veyfert.Desc: 'A member']
+	role   ?discord.Role        @[veyfert.Desc: 'A role']
+	place  ?discord.Channel     @[veyfert.Desc: 'A channel']
+	thing  ?discord.Mentionable @[veyfert.Desc: 'Someone or a role']
+	file   ?discord.Attachment  @[veyfert.Desc: 'A file']
+	reason ?string              @[veyfert.Desc: 'Why']
+	days   ?int                 @[veyfert.Desc: 'How many days']
+	ratio  ?f64                 @[veyfert.Desc: 'A ratio']
+	quiet  bool                 @[veyfert.Desc: 'Without a message']
+}
+
+fn (g Give) run(mut ctx veyfert.CommandContext) ! {
+	mut out := ['${g.user.username} ${g.user.bot}']
+	if m := g.member {
+		out << '${(m.user or { discord.User{} }).username} ${m.roles} ${m.permissions or { '' }}'
+	}
+	if r := g.role {
+		out << '${r.name} ${r.position}'
+	}
+	if ch := g.place {
+		out << '${ch.name or { '' }} ${ch.kind}'
+	}
+	if t := g.thing {
+		out << (t.role or { discord.Role{} }).name + (t.user or { discord.User{} }).username
+	}
+	if f := g.file {
+		out << f.filename
+	}
+	out << '${g.reason or { '' }} ${g.days or { 0 }} ${g.ratio or { 0.0 }} ${g.quiet}'
+	ctx.write(content: out.join('|'))!
+}
+
+@[veyfert.Declare(name: 'items', description: 'Things')]
+struct Items {
+mut:
+	give Give @[veyfert.Sub]
+}
+
+@[veyfert.Declare(name: 'shop', description: 'A shop')]
+struct Shop {
+mut:
+	items Items @[veyfert.Sub]
+}
+
+fn test_options_bring_what_they_point_to() {
+	mut bot := client(none, new_transport())
+	bot.commands.add(Give{})
+	bot.commands.add(Shop{})
+	mods := discord.Role{
+		id:       discord.Snowflake{50}
+		name:     'mods'
+		position: 4
+	}
+	options := [
+		user_option('user', bot: true),
+		user_option('member',
+			user_id:     '9'
+			username:    'cy "c"'
+			roles:       ['50']
+			permissions: .ban_members
+		),
+		role_option('role', mods),
+		channel_option('place', discord.Channel{
+			id:   discord.Snowflake{301}
+			name: 'lounge'
+			kind: .guild_voice
+		}),
+		role_option('thing', mods).mentionable(),
+		attachment_option('file', discord.Attachment{
+			id:       discord.Snowflake{70}
+			filename: 'a.png'
+		}),
+		value_option('reason', 'he said "no"'),
+		value_option('days', 3),
+		value_option('ratio', 0.5),
+		value_option('quiet', true),
+	]
+	expected := json2.encode('bo true|cy "c" [50] 4|mods 4|lounge guild_voice|mods|a.png|he said "no" 3 0.5 true')
+	given := bot.handle_http(command_with('give', options), time.second)
+	assert given.body.contains(expected), given.body
+	nested := bot.handle_http(command_with('shop', [
+		group_option('items', sub_option('give', ...options)),
+	]), time.second)
+	assert nested.body.contains(expected), nested.body
+}
+
+fn test_a_mentionable_option_can_be_a_user_and_a_user_can_be_outside() {
+	mut bot := client(none, new_transport())
+	bot.commands.add(Give{})
+	given := bot.handle_http(command_with('give', [
+		user_option('user', user_id: '9', username: 'gone', outside: true),
+		user_option('thing', TargetUser{}).mentionable(),
+		value_option('quiet', false),
+	]), time.second)
+	assert given.body.contains('gone false|bo| 0 0.0 false'), given.body
+	payload := json2.decode[discord.Interaction](command_with('give', [
+		user_option('user', user_id: '9', username: 'gone', outside: true),
+	])) or { panic(err) }
+	resolved := (payload.data or { discord.InteractionData{} }).resolved or { discord.Resolved{} }
+	assert resolved.users.len == 1 && resolved.members.len == 0
+}
+
+@[veyfert.Declare(name: 'inspect', description: 'Reads the target of a user menu')]
+@[veyfert.UserMenu('Inspect')]
+struct Inspect {}
+
+fn (i Inspect) run(mut ctx veyfert.CommandContext) ! {
+	user := ctx.target_user() or { return error('no target') }
+	member := ctx.resolved().members[user.id.str()] or { discord.Member{} }
+	ctx.write(content: '${ctx.author().username} on ${user.username} ${member.roles}')!
+}
+
+fn test_a_user_menu_payload() {
+	mut bot := client(none, new_transport())
+	bot.commands.add(Inspect{})
+	assert bot.handle_http(user_menu('Inspect', TargetUser{}), time.second).body.contains('"content":"ana on bo []"')
+	other := bot.handle_http(user_menu('Inspect', TargetUser{
+		user_id:  '9'
+		username: 'cy'
+		roles:    ['50']
+	}, username: 'eve'), time.second)
+	assert other.body.contains('"content":"eve on cy [50]"')
 }
