@@ -826,7 +826,7 @@ Phases 3 to 6 can overlap once 0, 1 and 2 are done, since those build the gatewa
   - [x] todo: a personal to-do list with buttons.
   - [ ] birthdays: birthdays announced every day by the Scheduler plugin.
   - [ ] stats-channels: channel names that show member counts, updated on a schedule.
-  - [ ] webhooks: post as a character through webhooks.
+  - [x] webhooks: post as a character through webhooks.
   - [ ] calculator: a calculator made of buttons.
   - [ ] rps: rock, paper, scissors against a member or the bot.
   - [ ] auto-thread: a thread for every message in chosen channels.
