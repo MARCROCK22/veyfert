@@ -274,6 +274,24 @@ interface Invoker {
 	complete(mut ctx AutocompleteContext) !
 }
 
+// InterfaceHead is how V lays out the start of an interface in memory.
+struct InterfaceHead {
+	object voidptr
+	typ    u32 // the low 31 bits are the number of the type
+}
+
+// check_struct_name ends a program that registers a struct whose name V 0.5.3 mixes up with that of a type
+// of another module (vlang/v#34962). V then gives `holder`, the interface that holds the struct, the
+// number of no type, and calling it later would end the bot with a message that does not say which struct
+// it was. `known` is what `is` says. It is not enough: V's master gives the right number, but its `is`
+// still says no to a struct named like one of this module, such as `Cooldown` (vlang/v#36118).
+fn check_struct_name(known bool, holder voidptr, name string, suffix string) {
+	if known || unsafe { &InterfaceHead(holder) }.typ & 0x7fff_ffff != 0 {
+		return
+	}
+	panic('veyfert: V mixes up the struct `${name}` with another type of the same name, and the bot would crash when it uses it. Rename it, for example to `${name}${suffix}` (vlang/v#34962)')
+}
+
 // add registers a command: a slash command with @[Declare], a context menu with @[UserMenu] or
 // @[MessageMenu], or a command whose @[Sub] fields are its subcommands. A field whose type is a
 // `Guard` runs before `run`; on a command with subcommands it runs before each of them. Other
@@ -410,11 +428,13 @@ fn (mut r Commands) node[T](proto T, kind discord.ApplicationCommandType, path s
 		if key in r.invokers {
 			panic('veyfert: command `${path}` is registered twice')
 		}
-		r.invokers[key] = Invoker(Bound[T]{
+		invoker := Invoker(Bound[T]{
 			proto:     proto
 			inherited: inherited
 			bot_perms: perms
 		})
+		check_struct_name(invoker is Bound[T], &invoker, T.name, 'Command')
+		r.invokers[key] = invoker
 		return options
 	}
 	if depth >= 2 {

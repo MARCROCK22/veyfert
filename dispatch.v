@@ -102,19 +102,23 @@ fn event_name[T]() string {
 // at run time, use `wait_for` or `once`, which are safe from any thread.
 pub fn (mut c Client) on[T](f fn (T, mut Client) !) {
 	name := event_name[T]()
+	listener := Listener(TypedListener[T]{
+		f: f
+	})
+	check_struct_name(listener is TypedListener[T], &listener, T.name, 'Event')
 	if name !in c.listeners {
 		c.listeners[name] = []Listener{}
 	}
-	c.listeners[name] << Listener(TypedListener[T]{
-		f: f
-	})
+	c.listeners[name] << listener
 }
 
 // once runs `f` for the next event of type T only.
 pub fn (mut c Client) once[T](f fn (T, mut Client) !) {
-	c.add_collector(event_name[T](), Collector(OnceCollector[T]{
+	collector := Collector(OnceCollector[T]{
 		f: f
-	}))
+	})
+	check_struct_name(collector is OnceCollector[T], &collector, T.name, 'Event')
+	c.add_collector(event_name[T](), collector)
 }
 
 // on_raw registers `f` for every dispatch, before decoding. Like `on`, call it before `run`.
@@ -134,10 +138,12 @@ pub fn (mut c Client) emit[T](value T) {
 pub fn (mut c Client) wait_for[T](filter fn (T) bool, timeout time.Duration) ?T {
 	ch := chan T{cap: 1}
 	name := event_name[T]()
-	id := c.add_collector(name, Collector(WaitCollector[T]{
+	collector := Collector(WaitCollector[T]{
 		filter: filter
 		ch:     ch
-	}))
+	})
+	check_struct_name(collector is WaitCollector[T], &collector, T.name, 'Event')
+	id := c.add_collector(name, collector)
 	defer {
 		c.remove_collector(name, id)
 	}
@@ -194,10 +200,12 @@ pub enum CollectStop {
 pub fn (mut c Client) collect[T](filter fn (T) bool, each fn (T, mut Client) !, opts Collect) CollectStop {
 	ch := chan T{cap: 64}
 	name := event_name[T]()
-	id := c.add_collector(name, Collector(StreamCollector[T]{
+	collector := Collector(StreamCollector[T]{
 		filter: filter
 		ch:     ch
-	}))
+	})
+	check_struct_name(collector is StreamCollector[T], &collector, T.name, 'Event')
+	id := c.add_collector(name, collector)
 	defer {
 		c.remove_collector(name, id)
 	}

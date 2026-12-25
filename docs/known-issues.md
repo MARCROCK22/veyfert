@@ -4,18 +4,21 @@ veyfert works around these issues of V and its standard library. Each has an iss
 note on why it has none yet; [PLAN.md](PLAN.md#7-risks-and-v-gaps-found) has the evidence and the
 details.
 
-V's master has fixed every reported issue below except #31772 and #35689 (the last ones on
+V's master has fixed every reported issue below except #31772, #35689 and #36118 (the last ones on
 2026-12-21), but V 0.5.3 does not have the fixes, so the workarounds stay until a release does.
 
 ## The compiler
 
-- With V 0.5.3, a command, component or modal struct of your bot that shares its name with a type of
-  veyfert, or of a module of V that it imports, compiles, and then panics when it runs, with a message
-  such as `interface method veyfert__Invoker.invoke not implemented`
-  ([vlang/v#34962](https://github.com/vlang/v/issues/34962)). Names such as `Ban`, `Role`, `User`,
-  `Poll` or `Event` are affected, and `Config`, `Server`, `Status` or `Mode` because of V's library;
-  call the struct `BanUser` or `PollCommand`. The command's name in Discord does not change. A struct
-  shared by reference, as in `SharedKey[&Mode]`, fails in the C compiler instead.
+- V 0.5.3 mixes up a command, component, modal or event struct of your bot with a type of the same name
+  in another module: one of veyfert, of V's library or of your own
+  ([vlang/v#34962](https://github.com/vlang/v/issues/34962)). It compiles, but using it would end the
+  bot, so veyfert ends the program when you register it, at startup, and says which struct to rename.
+  Names such as `Ban`, `Role`, `User`, `Poll` or `Event` are affected, and `Config`, `Server`, `Status` or
+  `Mode` because of V's library; call the struct `BanUser` or `PollCommand`. The command's name in
+  Discord does not change. For an event of your own, `once`, `wait_for` and `collect` look when you call
+  them. Some cases fail to compile instead: a struct shared by reference, as in `SharedKey[&Mode]`, and,
+  with V's master too, a subcommand or a `collect` event named like a type of the module `veyfert`, such as
+  `Cooldown` ([vlang/v#36118](https://github.com/vlang/v/issues/36118)).
 - `v fmt` flattens field attributes that take several arguments
   ([vlang/v#32875](https://github.com/vlang/v/issues/32875)), so field attributes take one value
   each: `@[veyfert.Min: 1]`, never `@[Range(min: 1, max: 10)]`.

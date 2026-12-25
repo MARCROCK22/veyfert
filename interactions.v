@@ -415,19 +415,21 @@ pub fn (mut r Components) add[T](proto T) {
 	if !has_method[T]('run') {
 		panic('veyfert: the component handler ${T.name} needs a `run` method')
 	}
+	invoker := ComponentInvoker(ComponentBound[T]{proto})
+	check_struct_name(invoker is ComponentBound[T], &invoker, T.name, 'Handler')
 	mut routed := false
 	$for a in T.attributes {
 		$if a is CustomId {
-			r.exact[a.id] = ComponentInvoker(ComponentBound[T]{proto})
+			r.exact[a.id] = invoker
 			routed = true
 		} $else $if a is CustomIdPrefix {
-			r.prefixes << PrefixRoute{a.prefix, ComponentInvoker(ComponentBound[T]{proto}), r.next_seq}
+			r.prefixes << PrefixRoute{a.prefix, invoker, r.next_seq}
 			r.next_seq++
 			r.prefixes.sort(a.prefix.len > b.prefix.len)
 			routed = true
 		} $else $if a is CustomIdRegex {
 			check_regex(a.pattern, T.name)
-			r.regexes << RegexRoute{a.pattern, ComponentInvoker(ComponentBound[T]{proto})}
+			r.regexes << RegexRoute{a.pattern, invoker}
 			routed = true
 		}
 	}
@@ -532,19 +534,21 @@ pub fn (mut r Modals) add[T](proto T) {
 	if !has_method[T]('submit') {
 		panic('veyfert: the modal ${T.name} needs a `submit` method')
 	}
+	invoker := ModalInvoker(ModalBound[T]{proto})
+	check_struct_name(invoker is ModalBound[T], &invoker, T.name, 'Modal')
 	mut routed := false
 	if modal_id[T]() != '' {
 		json := modal_json(proto, none) or { panic(err) }
-		r.by_id[json.custom_id] = ModalInvoker(ModalBound[T]{proto})
+		r.by_id[json.custom_id] = invoker
 		routed = true
 	}
 	$for a in T.attributes {
 		$if a is CustomId {
-			r.by_id[a.id] = ModalInvoker(ModalBound[T]{proto})
+			r.by_id[a.id] = invoker
 			routed = true
 		} $else $if a is CustomIdRegex {
 			check_regex(a.pattern, T.name)
-			r.regexes << ModalRegexRoute{a.pattern, ModalInvoker(ModalBound[T]{proto})}
+			r.regexes << ModalRegexRoute{a.pattern, invoker}
 			routed = true
 		}
 	}

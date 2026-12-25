@@ -138,6 +138,9 @@ What Seyfert has and the first version lacked (docs/PLAN.md, phase 8):
   compare two members; `sort_roles` now breaks ties as Discord does, the older role first.
 - `ctx.guild()`, `ctx.channel()`, `ctx.me()` and `ctx.fetch_member()` read the cache, or ask Discord,
   and `ctx.in_guild()` tells whether there is a server, in every interaction context.
+- With V 0.5.3, registering a struct whose name V mixes up with another type's, such as `Config` or
+  `Ban`, ends the program with a message that says which one to rename. The bot used to start, and end
+  when a user ran the command. V's master takes those names.
 - `c.messages.forward(message, channel_id)` forwards a message.
 - `veyfert.testing`: `user_menu`, and `command_with`, whose options (`user_option`, `role_option`,
   `channel_option`, `attachment_option`, `value_option`, `sub_option`, `group_option`) bring what they
