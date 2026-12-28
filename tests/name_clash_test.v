@@ -11,7 +11,8 @@ fn test_a_clashing_name_works_or_is_reported_when_it_is_registered() {
 	$if windows {
 		exe += '.exe'
 	}
-	built := os.exec([@VEXE, '-path', '@vlib|@vmodules|${os.dir(root)}', '-o', exe,
+	// -nocache, or V's master goes over its limit on generic instances (vlang/v#36519).
+	built := os.exec([@VEXE, '-nocache', '-path', '@vlib|@vmodules|${os.dir(root)}', '-o', exe,
 		os.join_path(root, 'tests', 'name_clash')])
 	assert built.exit_code == 0, built.output
 	defer {

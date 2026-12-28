@@ -31,10 +31,10 @@ jobs:
           path: veyfert
       - name: Formatting
         run: v fmt -verify veyfert
-      # V stops at 4096 generic instances, and veyfert needs more (vlang/v#36519). It goes after the
-      # formatting, since `v fmt` and `v version` fail with this option in VFLAGS.
-      - name: Raise the limit on generic instances
-        run: echo "VFLAGS=-max-generic-instances 16384" >> "$GITHUB_ENV"
+      # V stops at 4096 generic instances. With its build cache it also compiles what a program does not
+      # use, and veyfert goes over (vlang/v#36519). -max-generic-instances breaks `v test`.
+      - name: Turn off V's build cache
+        run: echo "VFLAGS=-nocache" >> "$GITHUB_ENV"
       - name: Tests
         run: v -path "$VPATH" test veyfert
       - name: zstd-stream tests

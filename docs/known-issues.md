@@ -21,9 +21,11 @@ have the fixes, so the workarounds stay until a release does.
   `Cooldown` ([vlang/v#36118](https://github.com/vlang/v/issues/36118)).
 - V's master since 2026-12-26 stops a build at 4096 generic instances, and on Linux and macOS a bot needs
   about 4500, nearly all of them of `json2`: `generic instantiation limit exceeded (4096)`
-  ([vlang/v#36519](https://github.com/vlang/v/issues/36519)). Raise the limit when you
-  build, run or test: `v -max-generic-instances 16384 run bot.v`. In `VFLAGS` the option breaks `v fmt`
-  and `v version`. V 0.5.3 has neither the limit nor the option.
+  ([vlang/v#36519](https://github.com/vlang/v/issues/36519)). About 1000 of them are of code that the bot
+  does not use, which V compiles for its build cache: turn the cache off with `v -nocache run bot.v`, or
+  with `VFLAGS=-nocache` for every command. If a large bot still goes over, build it with
+  `-max-generic-instances 16384` too; that option breaks `v test`, and in `VFLAGS` also `v fmt` and
+  `v version`. V 0.5.3 has neither the limit nor the option.
 - With V 0.5.3, a bot that imports `marcrock22.veyfert` does not compile next to a folder named
   `veyfert`, such as a clone of this repository: V mixes both and says ``unknown attribute
   `veyfert.Declare` ``. Move one of them. It compiles with V's
