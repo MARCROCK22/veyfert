@@ -26,14 +26,15 @@ jobs:
       - uses: vlang/setup-v@v1.4
         with:
           check-latest: true
-      # V stops at 4096 generic instances, and veyfert needs more (vlang/v#36519). Not in `env`, since
-      # setup-v runs `v version`, which fails with this option in VFLAGS.
-      - run: echo "VFLAGS=-max-generic-instances 16384" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           path: veyfert
       - name: Formatting
         run: v fmt -verify veyfert
+      # V stops at 4096 generic instances, and veyfert needs more (vlang/v#36519). It goes after the
+      # formatting, since `v fmt` and `v version` fail with this option in VFLAGS.
+      - name: Raise the limit on generic instances
+        run: echo "VFLAGS=-max-generic-instances 16384" >> "$GITHUB_ENV"
       - name: Tests
         run: v -path "$VPATH" test veyfert
       - name: zstd-stream tests
