@@ -4,8 +4,8 @@ veyfert works around these issues of V and its standard library. Each has an iss
 note on why it has none yet; [PLAN.md](PLAN.md#7-risks-and-v-gaps-found) has the evidence and the
 details.
 
-V's master has fixed every reported issue below except #31772 and #36118 (the last ones on 2026-12-21),
-but V 0.5.3 does not have the fixes, so the workarounds stay until a release does.
+V's master has fixed every reported issue below except #31772, #36118 and #36519, but V 0.5.3 does not
+have the fixes, so the workarounds stay until a release does.
 
 ## The compiler
 
@@ -19,6 +19,15 @@ but V 0.5.3 does not have the fixes, so the workarounds stay until a release doe
   them. Some cases fail to compile instead: a struct shared by reference, as in `SharedKey[&Mode]`, and,
   with V's master too, a subcommand or a `collect` event named like a type of the module `veyfert`, such as
   `Cooldown` ([vlang/v#36118](https://github.com/vlang/v/issues/36118)).
+- V's master since 2026-12-26 stops a build at 4096 generic instances, and on Linux and macOS a bot needs
+  about 4500, nearly all of them of `json2`: `generic instantiation limit exceeded (4096)`
+  ([vlang/v#36519](https://github.com/vlang/v/issues/36519)). Raise the limit with
+  `v -max-generic-instances 16384 run bot.v`, or for every command with
+  `VFLAGS="-max-generic-instances 16384"`. V 0.5.3 has neither the limit nor the option.
+- With V 0.5.3, a bot that imports `marcrock22.veyfert` does not compile next to a folder named
+  `veyfert`, such as a clone of this repository: V mixes both and says ``unknown attribute
+  `veyfert.Declare` ``. Move one of them. It compiles with V's
+  master of 2026-12-22.
 - `v fmt` flattens field attributes that take several arguments
   ([vlang/v#32875](https://github.com/vlang/v/issues/32875)), so field attributes take one value
   each: `@[veyfert.Min: 1]`, never `@[Range(min: 1, max: 10)]`.

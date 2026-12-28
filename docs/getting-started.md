@@ -23,7 +23,10 @@ v install MARCROCK22.veyfert
 
 VPM puts it under the `marcrock22` prefix, so a bot imports `marcrock22.veyfert` and
 `marcrock22.veyfert.discord`. In code the module is still `veyfert`: `veyfert.new_client`,
-`@[veyfert.Declare(...)]`.
+`@[veyfert.Declare(...)]`. `v update MARCROCK22.veyfert` updates it.
+
+On Linux and macOS, a recent V may stop with `generic instantiation limit exceeded`: add
+`-max-generic-instances 16384` to the command ([known-issues.md](known-issues.md#the-compiler)).
 
 These pages import `veyfert`, as a bot does when it uses a clone in a folder named `veyfert`,
 with that folder's parent on V's module path:
